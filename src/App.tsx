@@ -75,9 +75,10 @@ function AuthScreen({country,setCountry,error,onRegister,onLoginStart,onLogin}:a
  const input:React.CSSProperties={width:'100%',boxSizing:'border-box',border:`1px solid ${line}`,borderRadius:13,padding:'13px 14px',fontSize:15,background:'var(--input-bg, transparent)',color:'var(--text, #171714)',marginTop:6};
  const label:React.CSSProperties={display:'block',fontSize:13,fontWeight:650,marginTop:13};
  const btn:React.CSSProperties={width:'100%',border:0,borderRadius:14,padding:14,background:'var(--primary, #171714)',color:'white',fontWeight:700,marginTop:18,cursor:'pointer'};
+ const normalizeIdentifier=()=>{const value=identifier.trim();if(value.includes('@'))return value.toLowerCase();const digits=value.replace(/\D/g,'');if(!digits)return '';return value.startsWith('+')?`+${digits}`:country.code+digits.replace(/^0+/,'')};
  const phoneE164=()=>country.code+phone.replace(/\D/g,'').replace(/^0+/,'');
  const submitRegister=()=>onRegister({phone:phoneE164(),country:country.iso,email,password,questions:chosen.map((question,i)=>({question,answer:securityAnswers[i]}))});
- const startLogin=async()=>{const result=await onLoginStart(identifier,password);setQuestions(result.questions||[]);setAnswers(['','',''])};
+ const startLogin=async()=>{const result=await onLoginStart(normalizeIdentifier(),password);setQuestions(result.questions||[]);setAnswers(['','',''])};
  return <main className="auth-wrap" style={{minHeight:'100dvh',display:'grid',placeItems:'center',padding:'max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))',boxSizing:'border-box',overflowY:'auto',background:'var(--page, var(--bg, #f5f4f0))'}}>
   <div style={{width:'min(100%,460px)',boxSizing:'border-box',padding:'clamp(18px,5vw,34px)',border:`1px solid ${line}`,borderRadius:24,background:'var(--surface, rgba(255,255,255,.9))',boxShadow:'0 18px 60px rgba(0,0,0,.08)',color:'var(--text, #171714)'}}>
    <div style={{display:'flex',justifyContent:'center',marginBottom:20}}><BrandLogo/></div>
@@ -99,7 +100,7 @@ function AuthScreen({country,setCountry,error,onRegister,onLoginStart,onLogin}:a
     {!questions.length?<button style={btn} onClick={startLogin} disabled={!identifier.trim()||!password}>Continue</button>:<>
      <h3 style={{marginTop:22}}>Security questions</h3><p style={{fontSize:12,color:muted}}>Answer all three questions in the order shown.</p>
      {questions.map((q,i)=><label style={label} key={q}>{questionLabels[q]||q}<input style={input} value={answers[i]||''} onChange={e=>setAnswers(old=>old.map((v,j)=>j===i?e.target.value:v))} placeholder="Your answer"/></label>)}
-     <button style={btn} onClick={()=>onLogin(normalizedIdentifier(),password,answers)} disabled={answers.some(x=>x.trim().length<1)}>Log in</button>
+     <button style={btn} onClick={()=>onLogin(normalizeIdentifier(),password,answers)} disabled={answers.some(x=>x.trim().length<1)}>Log in</button>
     </>}
    </>}
    {error&&<p className="error" role="alert" style={{marginTop:14}}>{error}</p>}
