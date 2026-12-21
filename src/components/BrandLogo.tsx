@@ -3,8 +3,8 @@ export default function BrandLogo({compact=false}:{compact?:boolean}){
  return <svg className={`frexpress-logo ${compact?'compact':''}`} viewBox="0 0 239 40" role="img" aria-label="Frexpress²">
   <defs><path id="frex-f" d="M5 1.5H23L20.1 5H9.2L7.5 8.1H19.5L16.5 11.6H5.6L0.5 22.5H5.2L10 12.7H15.5L18.4 9.2H11.7L13.3 5.9H21.5L24 2.5H6.2Z" transform="scale(1.25 1.4)"/>
   <clipPath id="frex-clip"><use href="#frex-f"/></clipPath>
-  <linearGradient id="frex-shine"><stop offset="0" stopColor="#fff" stopOpacity="0"/><stop offset=".5" stopColor="#fff"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient></defs>
-  <g className="frex-mark"><use href="#frex-f" fill="currentColor"/><g clipPath="url(#frex-clip)"><rect className="frex-shine" x="-45" y="0" width="34" height="36" fill="url(#frex-shine)"/></g></g>
+</defs>
+  <g className="frex-mark"><use href="#frex-f" fill="currentColor"/><g clipPath="url(#frex-clip)"><rect className="frex-shine" x="-1.5" y="-25" width="3" height="50" rx="1.5" fill="#000" transform="rotate(24 0 0)"/></g></g>
   <g className="frex-word" fill="currentColor">
    <g transform="translate(29 0)"><path d="M0 29L5 7H8V11L17 7H23L21 12H15L10 17L7 29Z"/></g>
    <g transform="translate(50 0)"><path fillRule="evenodd" d="M1 19L5 10L10 6H20L24 10L21 19H7L6 22H20L17 29H5L0 24Z M10 12H18L17 15H8Z"/></g>
