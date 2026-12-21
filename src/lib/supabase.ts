@@ -2,11 +2,15 @@ import { createClient } from '@supabase/supabase-js';
 const url=import.meta.env.VITE_SUPABASE_URL as string|undefined;
 const key=import.meta.env.VITE_SUPABASE_ANON_KEY as string|undefined;
 export const configured=Boolean(url&&key&&url.startsWith('https://'));
-export const supabase=configured?createClient(url!,key!,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+export const AUTH_TOKEN_KEY='frexpress-access-token';
+export const getAccessToken=()=>{try{return localStorage.getItem(AUTH_TOKEN_KEY)||''}catch{return ''}};
+export const setAccessToken=(token:string|null)=>{try{if(token)localStorage.setItem(AUTH_TOKEN_KEY,token);else localStorage.removeItem(AUTH_TOKEN_KEY)}catch{}};
+export const getSessionJti=()=>{try{const token=getAccessToken();const payload=JSON.parse(atob((token.split('.')[1]||'').replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil((token.split('.')[1]||'').length/4)*4,'=')));return payload.jti||''}catch{return ''}};
+export const getCurrentUserId=()=>{try{const raw=localStorage.getItem('frexpress-user');return raw?JSON.parse(raw).id||'':''}catch{return ''}};
+export const supabase=configured?createClient(url!,key!,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},accessToken:async()=>getAccessToken()||null}):null;
 export const backend=(import.meta.env.VITE_BACKEND_URL as string|undefined)||'http://localhost:8000';
 export async function api<T=any>(path:string,init:RequestInit={}){
-  if(!supabase) throw new Error('Connect your Supabase project in the environment settings first.');
-  const {data:{session}}=await supabase.auth.getSession();
-  const res=await fetch(`${backend}/v1${path}`,{...init,headers:{'Content-Type':'application/json',Authorization:`Bearer ${session?.access_token||''}`,...init.headers}});
+  const token=getAccessToken();
+  const res=await fetch(`${backend}/v1${path}`,{...init,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...init.headers}});
   const body=await res.json().catch(()=>null); if(!res.ok) throw new Error(body?.detail||body?.message||`Request failed (${res.status})`); return body as T;
 }
