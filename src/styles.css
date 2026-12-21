@@ -78,3 +78,113 @@
 .auth-shell{width:min(100%,430px);display:grid;gap:22px}.auth-brand{display:grid;justify-items:center;gap:13px;text-align:center}.auth-brand .frexpress-logo{width:min(76vw,285px);color:var(--auth-text)}.brand-lines{display:grid;gap:3px;font-size:12px;letter-spacing:.02em}.brand-lines strong{font-weight:700}.brand-lines span{color:var(--auth-muted)}
 .auth-card{width:100%;padding:25px;background:var(--auth-surface);color:var(--auth-text);border:1px solid var(--auth-line);border-radius:23px;box-shadow:0 22px 65px rgba(0,0,0,.16);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}.auth-card h1{font:800 27px Manrope,sans-serif;letter-spacing:-1px;margin:5px 0 8px;color:var(--auth-text)}.auth-card>p:not(.eyebrow):not(.error){font-size:12px;line-height:1.6;color:var(--auth-muted);margin:0 0 19px}.auth-card .eyebrow{color:var(--auth-muted);letter-spacing:1.5px}.auth-card label{display:block;margin:16px 0 8px;font-size:11px;color:var(--auth-muted)}.auth-card input,.auth-card .country-search{width:100%;background:var(--auth-surface-2);color:var(--auth-text);border:1px solid var(--auth-line);border-radius:12px;padding:13px;outline:none}.auth-card input:focus,.country-search:focus{border-color:var(--auth-muted)}.auth-submit,.auth-card .primary{background:var(--auth-text);color:var(--auth-bg);border:1px solid var(--auth-text);border-radius:13px;min-height:46px}.auth-submit:disabled{opacity:.5}.auth-arrow{transform:rotate(180deg)}.auth-entry{padding:25px}.identity-choice{width:100%;display:flex;align-items:center;gap:13px;text-align:left;padding:15px 13px;margin:9px 0;border:1px solid var(--auth-line);border-radius:15px;background:var(--auth-surface-2);color:var(--auth-text);transition:background .18s,border-color .18s}.identity-choice:hover{border-color:var(--auth-muted);background:color-mix(in srgb,var(--auth-surface-2) 75%,var(--auth-text) 5%)}.identity-choice>span:nth-child(2){display:grid;gap:4px;flex:1}.identity-choice strong{font-size:14px}.identity-choice small{font-size:10px;color:var(--auth-muted)}.identity-choice>b{font-size:19px;font-weight:400}.identity-icon{width:39px;height:39px;display:grid;place-items:center;border:1px solid var(--auth-line);border-radius:12px;font-size:20px}.auth-foot{display:flex;align-items:center;gap:7px;color:var(--auth-muted);font-size:10px;margin-top:19px}.auth-powered{text-align:center;color:var(--auth-muted);font-size:10px;letter-spacing:.08em}.auth-back{display:inline-flex;align-items:center;gap:6px;color:var(--auth-muted);font-size:11px;padding:0 0 18px}.phone-entry{display:flex;gap:8px}.phone-entry .country-trigger{display:flex;align-items:center;gap:8px;min-width:112px;padding:0 12px;background:var(--auth-surface-2);border:1px solid var(--auth-line);border-radius:12px;color:var(--auth-text)}.country-trigger span{font-size:19px}.country-trigger strong{font-size:12px}.phone-entry input{min-width:0;flex:1}.public-figure-disabled{width:100%;display:grid;gap:4px;text-align:left;margin-top:19px;padding:13px 14px;border:1px dashed var(--auth-line);border-radius:13px;color:var(--auth-muted);background:transparent;opacity:.65}.public-figure-disabled strong{font-size:12px;color:var(--auth-text)}.public-figure-disabled span,.public-figure-disabled small{font-size:10px}.public-figure-disabled small{text-transform:uppercase;letter-spacing:1px}.otp-input{text-align:center;font-size:22px;letter-spacing:.45em;font-weight:700}.country-scrim{position:fixed;z-index:120;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}.country-modal{width:min(100%,430px);max-height:min(82svh,690px);display:flex;flex-direction:column;padding:19px;background:rgba(25,25,25,.94);color:#f7f7f5;border:1px solid rgba(255,255,255,.17);border-radius:22px;box-shadow:0 25px 90px rgba(0,0,0,.4);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px)}.auth-light .country-modal{background:rgba(255,255,255,.96);color:#111;border-color:rgba(0,0,0,.12)}.auth-sepia .country-modal{background:rgba(248,241,228,.97);color:#30271d;border-color:rgba(75,57,35,.18)}.country-modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.country-modal-head h2{font:700 19px Manrope;margin:3px 0}.country-modal-head .eyebrow{margin:0;color:inherit;opacity:.6}.country-close{width:35px;height:35px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;opacity:.7}.country-search{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(128,128,128,.3);background:rgba(128,128,128,.1);color:inherit;outline:none;margin-bottom:10px}.country-list{overflow:auto;overscroll-behavior:contain}.country-option{width:100%;display:flex;align-items:center;gap:11px;padding:11px 8px;border-bottom:1px solid rgba(128,128,128,.15);text-align:left;color:inherit}.country-option.selected{background:rgba(128,128,128,.13);border-radius:10px}.country-flag{font-size:20px}.country-label{flex:1;font-size:12px}.country-option strong{font-size:11px;opacity:.72}.auth-wrap .error{color:var(--auth-muted)}
 .setup .frexpress-logo{width:min(78vw,280px);margin-bottom:20px}.auth-wrap .frexpress-logo{height:auto}
+
+/* Frexpress² monochrome glass system — black, white and sepia only. */
+:root{color-scheme:dark}
+body{background:#000;color:#fff}
+.app{--bg:#000;--surface:rgba(13,13,13,.94);--surface2:#171717;--surface3:#222;--line:rgba(255,255,255,.13);--text:#f7f7f5;--muted:#969696;--accent:#fff;--accent2:#fff;--danger:#fff;background:#000;color:var(--text);padding-top:66px;padding-bottom:calc(86px + env(safe-area-inset-bottom));}
+.app.dark{--bg:#000;--surface:rgba(12,12,12,.94);--surface2:#171717;--surface3:#242424;--line:rgba(255,255,255,.14);--text:#f7f7f7;--muted:#969696;--accent:#fff;--accent2:#fff;background:#000;color:#f7f7f7}
+.app.light{--bg:#fff;--surface:rgba(255,255,255,.94);--surface2:#f3f3f1;--surface3:#e9e9e6;--line:rgba(0,0,0,.13);--text:#111;--muted:#707070;--accent:#111;--accent2:#111;background:#fff;color:#111}
+.app.sepia{--bg:#e9dfcc;--surface:rgba(250,245,235,.94);--surface2:#eee5d7;--surface3:#e2d5c1;--line:rgba(68,51,31,.18);--text:#2d261e;--muted:#796b58;--accent:#34291e;--accent2:#34291e;background:#e9dfcc;color:#2d261e}
+.app .topbar{position:fixed;top:0;left:0;right:0;width:100%;height:66px;z-index:100;background:color-mix(in srgb,var(--bg) 88%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(28px) saturate(115%);-webkit-backdrop-filter:blur(28px) saturate(115%)}
+.app .main-shell{padding-top:0;min-height:calc(100svh - 152px);padding-bottom:28px}
+.app .bottom-nav{position:fixed!important;left:0;right:0;bottom:0;z-index:110;height:calc(72px + env(safe-area-inset-bottom));padding:8px max(10px,calc((100vw - 720px)/2)) calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 90%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(28px) saturate(120%);-webkit-backdrop-filter:blur(28px) saturate(120%);transform:none!important;opacity:1!important;visibility:visible!important}
+.app .nav-item{min-width:48px;gap:5px;color:var(--muted);font-size:10px;font-weight:600;opacity:1;transform:none}
+.app .nav-item svg{width:23px;height:23px;stroke-width:2.25;filter:none}
+.app .nav-item.active{color:var(--text)}
+.app .nav-item.active svg{stroke-width:2.8}
+.app .avatar{background:linear-gradient(145deg,#303030,#111);border:1px solid var(--line);color:#fff}
+.app.light .avatar{background:linear-gradient(145deg,#eee,#d7d7d7);color:#111}
+.app.sepia .avatar{background:linear-gradient(145deg,#9b8468,#69543c);color:#fff4e3;border-color:var(--line)}
+.app .primary,.app .mini-primary{background:var(--text);color:var(--bg);border:1px solid var(--text);box-shadow:none}
+.app .secondary,.app .quiet,.app .icon-btn{color:var(--text)}
+.app .secondary{background:var(--surface2);border:1px solid var(--line)}
+.app .icon-btn{width:42px;height:42px;border:1px solid transparent;border-radius:14px}
+.app .icon-btn svg{stroke-width:2.35}
+.app .feed-tabs{position:sticky;top:66px;z-index:45;margin:0 -16px 0;padding:0 14px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-bottom:1px solid var(--line)}
+.app .feed-tabs button{padding:13px 14px;font-weight:650}
+.app .feed-tabs button.selected:after{content:'';position:absolute;bottom:0;left:14px;right:14px;height:2px;background:var(--text);border-radius:2px}
+.app .section-tabs{position:sticky;top:112px;z-index:44;margin:0 -16px 12px;padding:10px 14px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-bottom:1px solid var(--line);overflow-x:auto;flex-wrap:nowrap}
+.app .section-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:8px 13px;font-size:11px}
+.app .section-tabs button.section-active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.app .post-card,.app .panel,.app .space-row,.app .chat-row-wrap,.app .notification-row,.app .request-card{background:var(--surface);border-color:var(--line);box-shadow:0 10px 34px rgba(0,0,0,.10);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.app .post-tags span,.app .profile-tags span,.app .chip{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+.app .post-actions button{color:var(--muted)}
+.app .post-actions button.liked{color:#d9d9d9}
+.app .eyebrow{color:var(--muted)}
+.app .feed-toolbar,.app .composer-prompt{display:none!important}
+.app .settings-fab{background:var(--surface);border:1px solid var(--line);color:var(--text);box-shadow:0 8px 26px #0003}
+.app .wordmark{color:var(--text);display:flex;align-items:center;justify-content:center;min-width:150px}
+.app .wordmark .frexpress-logo{width:150px;height:auto;color:var(--text)}
+.app .wordmark-tab-title{font:750 16px Manrope,sans-serif;letter-spacing:-.35px}
+.app .scrim{background:rgba(0,0,0,.68);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.app .sheet,.app .drawer,.app .create-pop{background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line);box-shadow:0 28px 90px #0008;backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px)}
+.app .sheet-head{border-bottom:1px solid var(--line)}
+.app .sheet-head h2{color:var(--text)}
+.app .reload-overlay{background:var(--bg);color:var(--muted);z-index:180;backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px)}
+.app .reload-logo .frexpress-logo{width:min(72vw,280px);color:var(--text)}
+
+/* The supplied F-to-wordmark sequence: hold the F in the centre, then unfold the name. */
+.boot{min-height:100svh;height:100svh;background:#000;color:#fff;gap:18px;overflow:hidden}
+.boot .boot-logo .frexpress-logo{width:min(78vw,330px);height:auto;color:#fff;overflow:visible}
+.boot .boot-logo .frex-mark,.reload-overlay .reload-logo .frex-mark{transform:translateX(104.5px);transform-box:fill-box;animation:frex-mark-slide 850ms cubic-bezier(.2,.8,.2,1) 4s both}
+.boot .boot-logo .frex-word,.reload-overlay .reload-logo .frex-word{opacity:0;transform-box:fill-box;transform-origin:left center;transform:perspective(700px) rotateY(-88deg) scaleX(.08);animation:frex-word-fold 850ms cubic-bezier(.2,.8,.2,1) 4s both;backface-visibility:hidden}
+.boot .boot-logo .frex-shine,.reload-overlay .reload-logo .frex-shine{transform-box:fill-box;animation:frex-scan 1900ms cubic-bezier(.45,0,.55,1) 180ms 2 both}
+@keyframes frex-mark-slide{from{transform:translateX(104.5px)}to{transform:translateX(0)}}
+@keyframes frex-word-fold{0%{opacity:0;transform:perspective(700px) rotateY(-88deg) scaleX(.08)}65%{opacity:1;transform:perspective(700px) rotateY(8deg) scaleX(1.025)}100%{opacity:1;transform:perspective(700px) rotateY(0) scaleX(1)}}
+@keyframes frex-scan{0%{transform:translateY(-42px);opacity:0}12%{opacity:.95}82%{opacity:.95}100%{transform:translateY(42px);opacity:0}}
+.reload-overlay .reload-logo{width:min(78vw,330px)}
+.reload-overlay .reload-logo .frexpress-logo{overflow:visible}
+.reload-overlay>span{font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+@media(prefers-reduced-motion:reduce){.boot .frex-mark,.reload-overlay .frex-mark{animation:none;transform:none}.boot .frex-word,.reload-overlay .frex-word{animation:none;opacity:1;transform:none}.boot .frex-shine,.reload-overlay .frex-shine{animation:none;opacity:0}}
+
+/* Dedicated camera surface with a live viewfinder and a physical shutter affordance. */
+.camera-screen{display:flex;flex-direction:column;gap:16px;min-height:calc(100svh - 154px);padding:4px 0 18px}
+.camera-topline{display:flex;align-items:center;justify-content:space-between;padding:4px 2px}
+.camera-topline h1{font:800 27px Manrope,sans-serif;letter-spacing:-1px;margin:3px 0 0;color:var(--text)}
+.camera-kicker{font-size:9px;letter-spacing:.18em;font-weight:700;color:var(--muted)}
+.camera-tool{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--text)}
+.camera-tool svg{stroke-width:2.4}
+.camera-viewfinder{position:relative;isolation:isolate;width:100%;height:min(61svh,620px);min-height:330px;overflow:hidden;border-radius:28px;background:#050505;border:1px solid rgba(255,255,255,.16);box-shadow:0 22px 65px rgba(0,0,0,.24)}
+.camera-live,.camera-preview{width:100%;height:100%;display:block;object-fit:cover}
+.camera-live{transform:scaleX(1)}
+.camera-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:28px;text-align:center;color:#fff;background:radial-gradient(circle at center,#202020,#050505 72%)}
+.camera-state strong{font-size:14px}.camera-state span{max-width:260px;font-size:11px;line-height:1.55;color:#aaa}
+.camera-frame-corners{position:absolute;inset:18px;pointer-events:none}
+.camera-frame-corners i{position:absolute;width:25px;height:25px;border-color:#fff;border-style:solid;opacity:.72}
+.camera-frame-corners i:nth-child(1){top:0;left:0;border-width:2px 0 0 2px;border-radius:5px 0 0}
+.camera-frame-corners i:nth-child(2){top:0;right:0;border-width:2px 2px 0 0;border-radius:0 5px 0 0}
+.camera-frame-corners i:nth-child(3){bottom:0;left:0;border-width:0 0 2px 2px;border-radius:0 0 0 5px}
+.camera-frame-corners i:nth-child(4){bottom:0;right:0;border-width:0 2px 2px 0;border-radius:0 0 5px}
+.camera-flash:after{content:'';position:absolute;inset:0;background:#fff;animation:camera-flash .14s ease-out forwards;pointer-events:none}
+@keyframes camera-flash{from{opacity:.9}to{opacity:0}}
+.camera-controls{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;justify-items:center;padding:4px 12px}
+.gallery-control,.camera-tool-label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--text);font-size:10px}
+.gallery-control{padding:7px 13px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.shutter{width:72px;height:72px;display:grid;place-items:center;border:3px solid var(--text);border-radius:50%;background:transparent;box-shadow:0 0 0 5px color-mix(in srgb,var(--text) 12%,transparent)}
+.shutter span{width:54px;height:54px;border-radius:50%;background:var(--text);transition:transform .12s}
+.shutter:active span{transform:scale(.86)}
+.camera-routing{padding:15px;border:1px solid var(--line);border-radius:20px;background:var(--surface);backdrop-filter:blur(18px)}
+.camera-routing-copy{display:grid;gap:4px;margin-bottom:12px}.camera-routing-copy strong{font-size:13px}.camera-routing-copy span{font-size:10px;color:var(--muted)}
+.camera-route-actions{display:flex;gap:8px}.camera-route-actions button{flex:1}
+.camera-hint{margin:0;text-align:center;color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:420px){.camera-viewfinder{height:58svh;min-height:300px;border-radius:23px}.shutter{width:66px;height:66px}.shutter span{width:49px;height:49px}}
+
+/* Sharper linework across all primary navigation and action icons. */
+.app svg{stroke-width:2.05}
+.app .bottom-nav svg{stroke-width:2.35}
+.app .nav-item.active svg{stroke-width:2.8}
+.app.dark .message-unit .anonymous-bubble,.app.dark .anonymous-bubble{background:#202020;color:#f5f5f5}
+.app.light .message-unit .anonymous-bubble,.app.light .anonymous-bubble{background:#e7e7e7;color:#111}
+.app.sepia .message-unit .anonymous-bubble,.app.sepia .anonymous-bubble{background:#ded1bd;color:#30271d}
+.app .voice-recording{color:var(--text)!important;background:var(--surface3)!important;animation:voice-pulse-neutral 1s ease-in-out infinite alternate}
+@keyframes voice-pulse-neutral{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--text) 25%,transparent)}to{box-shadow:0 0 0 6px color-mix(in srgb,var(--text) 7%,transparent)}}
+.boot .boot-logo .frexpress-logo text,.reload-overlay .reload-logo .frexpress-logo text{opacity:0;animation:frex-superscript-in 850ms ease 4s both}
+@keyframes frex-superscript-in{from{opacity:0}to{opacity:1}}
+.app.light{color-scheme:light}.app.dark{color-scheme:dark}.app.sepia{color-scheme:light}
+.country-code{display:inline-grid;place-items:center;min-width:27px;height:23px;padding:0 5px;border:1px solid var(--line,rgba(128,128,128,.3));border-radius:7px;font:700 9px 'DM Sans',sans-serif;letter-spacing:.04em}
+.app .reload-overlay{background:#000!important;color:#fff!important}
+.app .reload-logo .frexpress-logo{color:#fff!important}
+.app .live-dot{background:var(--text);box-shadow:0 0 0 5px color-mix(in srgb,var(--text) 9%,transparent)}
+.app .toggle.on{background:var(--surface3);color:var(--text)}
+.frexpress-logo .frex-shine{opacity:0}
