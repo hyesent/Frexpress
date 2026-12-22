@@ -9,6 +9,9 @@ export const getSessionJti=()=>{try{const token=getAccessToken();const payload=J
 export const getCurrentUserId=()=>{try{const raw=localStorage.getItem('frexpress-user');return raw?JSON.parse(raw).id||'':''}catch{return ''}};
 export const supabase=configured?createClient(url!,key!,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},accessToken:async()=>getAccessToken()||null}):null;
 export const backend=(import.meta.env.VITE_BACKEND_URL as string|undefined)||'http://localhost:8000';
+// FastAPI is intentionally reserved for custom-auth/session lifecycle, device management,
+// Spaces signaling/relay and ephemeral chat transport. Ordinary social CRUD lives in social.ts
+// and talks to Supabase/Postgres directly under the caller's RLS-protected JWT.
 export async function api<T=any>(path:string,init:RequestInit={}){
   const token=getAccessToken();
   const res=await fetch(`${backend}/v1${path}`,{...init,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...init.headers}});
