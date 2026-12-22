@@ -41,6 +41,16 @@ export async function getPublicProfileByUsername(username: string) {
   if (error) throw new Error(error.message);
   return data;
 }
+export async function getPublicProfilesByUsernames(usernames: string[]) {
+  const names = [...new Set(usernames.map((name) => String(name).trim().replace(/^@/, '').toLowerCase()).filter((name) => /^[a-z0-9_.]{1,30}$/.test(name)))];
+  if (!names.length) return [];
+  const { data, error } = await db().from('public_profiles')
+    .select('id,username,display_name')
+    .or(names.map((name) => `username.ilike.${name}`).join(','));
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
 export async function getPublicProfiles(ids: string[]) {
   if (!ids.length) return [];
   const { data, error } = await db().from('public_profiles')
@@ -190,7 +200,9 @@ export async function createPost(payload: any, signal?: AbortSignal) {
   const query = db().from('posts').insert({
     ...payload, author_id: me(), author_kind: 'user', channel_id: null,
   }).select('*').single();
-  const { data, error } = await query.abortSignal(signal || new AbortController().signal);
+  // This PostgREST client version does not expose abortSignal() on query builders.
+  // Keep the request compatible with the installed client instead of failing TypeScript compilation.
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
   return data;
 }
