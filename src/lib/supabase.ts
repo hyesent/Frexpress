@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
-const url=import.meta.env.VITE_SUPABASE_URL as string|undefined;
-const key=import.meta.env.VITE_SUPABASE_ANON_KEY as string|undefined;
+export const SUPABASE_URL=import.meta.env.VITE_SUPABASE_URL as string|undefined;
+export const SUPABASE_ANON_KEY=import.meta.env.VITE_SUPABASE_ANON_KEY as string|undefined;
+const url=SUPABASE_URL;
+const key=SUPABASE_ANON_KEY;
 export const configured=Boolean(url&&key&&url.startsWith('https://'));
 export const AUTH_TOKEN_KEY='frexpress-access-token';
 export const getAccessToken=()=>{try{return localStorage.getItem(AUTH_TOKEN_KEY)||''}catch{return ''}};

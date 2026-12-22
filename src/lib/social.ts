@@ -1,4 +1,4 @@
-import { supabase, getCurrentUserId, getAccessToken } from './supabase';
+import { supabase, getCurrentUserId } from './supabase';
 
 type DbResult<T=any> = { data: T; error: any };
 const db = () => {
@@ -74,19 +74,25 @@ export async function getFeed(scope: 'country'|'world'|'following'|'friends', li
   const ids: string[] = posts.map((p: any) => String(p.id));
   const authorIds: string[] = [...new Set<string>(posts.map((p: any) => p.author_id).filter((x: any): x is string => Boolean(x)))];
   const channelIds: string[] = [...new Set<string>(posts.map((p: any) => p.channel_id).filter((x: any): x is string => Boolean(x)))];
-  const [profiles, channelsResult, engagements, comments] = await Promise.all([
+  const quotedIds: string[] = [...new Set<string>(posts.map((p: any) => p.quoted_post_id).filter((x: any): x is string => Boolean(x)))];
+  const [profiles, channelsResult, engagements, comments, quotedResult] = await Promise.all([
     getPublicProfiles(authorIds),
     channelIds.length ? client.from('channels').select('id,business_name,tier,badge').in('id', channelIds) : Promise.resolve({ data: [], error: null }),
-    client.from('post_engagement').select('post_id,kind').in('post_id', ids).neq('kind', 'view'),
+    client.from('post_engagement').select('post_id,kind').in('post_id', ids),
     client.from('comments').select('id,post_id').in('post_id', ids).is('deleted_at', null),
+    quotedIds.length ? client.from('posts').select('*').in('id', quotedIds).is('deleted_at', null) : Promise.resolve({data:[],error:null}),
   ]);
   if (channelsResult.error) throw new Error(channelsResult.error.message);
   if (engagements.error) throw new Error(engagements.error.message);
   if (comments.error) throw new Error(comments.error.message);
-  const profileMap = new Map<string, any>(profiles.map((p: any) => [p.id, p] as [string, any]));
+  if (quotedResult.error) throw new Error(quotedResult.error.message);
+  const quotedAuthorIds = [...new Set<string>((quotedResult.data || []).map((p: any) => p.author_id).filter(Boolean))];
+  const quotedAuthors = quotedAuthorIds.length ? await getPublicProfiles(quotedAuthorIds) : [];
+  const profileMap = new Map<string, any>([...profiles, ...quotedAuthors].map((p: any) => [p.id, p] as [string, any]));
   const channelMap = new Map<string, any>((channelsResult.data || []).map((c: any) => [c.id, c] as [string, any]));
+  const quotedMap = new Map<string, any>((quotedResult.data || []).map((p: any) => [p.id, { ...p, author: profileMap.get(p.author_id) || null }] as [string, any]));
   const counts = new Map<string, any>();
-  for (const id of ids) counts.set(id, { like_count: 0, repost_count: 0, share_count: 0, bookmark_count: 0, comment_count: 0 });
+  for (const id of ids) counts.set(id, { like_count: 0, repost_count: 0, share_count: 0, bookmark_count: 0, comment_count: 0, quote_count: 0, view_count: 0 });
   for (const row of engagements.data || []) {
     const c = counts.get(row.post_id);
     if (c && row.kind === 'like') c.like_count++;
@@ -94,6 +100,14 @@ export async function getFeed(scope: 'country'|'world'|'following'|'friends', li
     if (c && row.kind === 'share') c.share_count++;
     if (c && row.kind === 'bookmark') c.bookmark_count++;
   }
+  const quoteCounts = await Promise.all(ids.map(async (id) => {
+    const result = await client.from('posts').select('id', { count: 'exact', head: true }).eq('quoted_post_id', id).is('deleted_at', null);
+    if (result.error) throw new Error(result.error.message);
+    return [id, result.count || 0] as const;
+  }));
+  const viewCounts = await Promise.all(ids.map(async (id) => [id, await getPublicPostViewCount(id)] as const));
+  for (const [id, count] of quoteCounts) counts.get(id).quote_count = count;
+  for (const [id, count] of viewCounts) counts.get(id).view_count = count;
   for (const row of comments.data || []) {
     const c = counts.get(row.post_id);
     if (c) c.comment_count++;
@@ -103,7 +117,7 @@ export async function getFeed(scope: 'country'|'world'|'following'|'friends', li
     const author = channel
       ? { id: channel.id, display_name: channel.business_name, username: '', is_channel: true, tier: channel.tier, badge: channel.badge }
       : profileMap.get(p.author_id) || null;
-    return { ...p, author, ...(counts.get(p.id) || {}) };
+    return { ...p, author, quoted_post: p.quoted_post_id ? (quotedMap.get(p.quoted_post_id) || null) : null, ...(counts.get(p.id) || {}) };
   });
   if (scope === 'country' && (section === 'Friends' || section === 'Following')) {
     const ownProfile = await getMyProfile();
@@ -116,24 +130,55 @@ export async function getFeed(scope: 'country'|'world'|'following'|'friends', li
   return enriched;
 }
 
+
+export async function getPostQuotes(postId: string) {
+  const { data, error } = await db().from('posts').select('*').eq('quoted_post_id', postId)
+    .is('deleted_at', null).order('created_at', { ascending: false }).limit(100);
+  if (error) throw new Error(error.message);
+  const rows = data || [];
+  const profiles = await getPublicProfiles([...new Set(rows.map((p: any) => p.author_id).filter(Boolean))]);
+  const map = new Map(profiles.map((p: any) => [p.id, p]));
+  return rows.map((p: any) => ({ ...p, author: map.get(p.author_id) || null }));
+}
+
 export async function getPost(postId: string) {
   const { data, error } = await db().from('posts').select('*').eq('id', postId).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('This post is unavailable or you do not have permission to view it.');
+  const [likeCount,repostCount,shareCount,bookmarkCount,commentCount,quoteCount,viewCount] = await Promise.all([
+    ...(['like','repost','share','bookmark'] as const).map(async (kind) => {
+      const result = await db().from('post_engagement').select('post_id',{count:'exact',head:true}).eq('post_id',postId).eq('kind',kind);
+      if (result.error) throw new Error(result.error.message);
+      return result.count || 0;
+    }),
+    db().from('comments').select('id',{count:'exact',head:true}).eq('post_id',postId).is('deleted_at',null).then((r:any)=>{if(r.error)throw new Error(r.error.message);return r.count||0}),
+    db().from('posts').select('id',{count:'exact',head:true}).eq('quoted_post_id',postId).is('deleted_at',null).then((r:any)=>{if(r.error)throw new Error(r.error.message);return r.count||0}),
+    getPublicPostViewCount(postId),
+  ]);
+  const counts = {like_count:likeCount,repost_count:repostCount,share_count:shareCount,bookmark_count:bookmarkCount,comment_count:commentCount,quote_count:quoteCount,view_count:viewCount};
   if (data.channel_id) {
     const { data: channel, error: channelError } = await db().from('channels')
       .select('id,business_name,tier,badge').eq('id', data.channel_id).maybeSingle();
     if (channelError) throw new Error(channelError.message);
-    return { ...data, author: channel ? { id: channel.id, display_name: channel.business_name, username: '', is_channel: true, tier: channel.tier, badge: channel.badge } : null };
+    return { ...data, ...counts, author: channel ? { id: channel.id, display_name: channel.business_name, username: '', is_channel: true, tier: channel.tier, badge: channel.badge } : null };
   }
   const author = await getPublicProfileById(data.author_id).catch(() => null);
-  return { ...data, author };
+  let quoted_post = null;
+  if (data.quoted_post_id) {
+    const { data: original, error: originalError } = await db().from('posts').select('*').eq('id', data.quoted_post_id).maybeSingle();
+    if (originalError) throw new Error(originalError.message);
+    if (original) quoted_post = { ...original, author: await getPublicProfileById(original.author_id).catch(() => null) };
+  }
+  return { ...data, ...counts, author, quoted_post };
 }
 export async function getPostComments(postId: string) {
   const { data, error } = await db().from('comments').select('*').eq('post_id', postId)
     .is('deleted_at', null).order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
-  return data || [];
+  const rows = data || [];
+  const profiles = await getPublicProfiles([...new Set(rows.map((c: any) => c.author_id).filter(Boolean))]);
+  const map = new Map(profiles.map((p: any) => [p.id, p]));
+  return rows.map((c: any) => ({ ...c, author: map.get(c.author_id) || null }));
 }
 export async function createPostComment(postId: string, body: string) {
   const { data, error } = await db().from('comments')
@@ -142,33 +187,12 @@ export async function createPostComment(postId: string, body: string) {
   return data;
 }
 export async function createPost(payload: any, signal?: AbortSignal) {
-  const client = db();
-  const token = getAccessToken();
-  if (!token) throw new Error('Your session has expired. Please sign in again.');
-
-  // Use the Supabase PostgREST endpoint directly for this cancellable insert.
-  // Fetch accepts AbortSignal natively; PostgrestBuilder.abortSignal() is not
-  // present in every installed @supabase/postgrest-js type/version.
-  const response = await fetch(`${client.supabaseUrl}/rest/v1/posts?select=*`, {
-    method: 'POST',
-    headers: {
-      apikey: client.supabaseKey,
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      Prefer: 'return=representation',
-    },
-    body: JSON.stringify({
-      ...payload, author_id: me(), author_kind: 'user', channel_id: null,
-    }),
-    ...(signal ? { signal } : {}),
-  });
-
-  const result = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(result?.message || result?.details || result?.hint ||
-      `The post could not be published (HTTP ${response.status}).`);
-  }
-  return Array.isArray(result) ? result[0] : result;
+  const query = db().from('posts').insert({
+    ...payload, author_id: me(), author_kind: 'user', channel_id: null,
+  }).select('*').single();
+  const { data, error } = await query.abortSignal(signal || new AbortController().signal);
+  if (error) throw new Error(error.message);
+  return data;
 }
 export async function setPostCommentSettings(postId: string, enabled: boolean, allowlistEnabled: boolean, allowlist: string[]) {
   const client = db();
@@ -222,12 +246,43 @@ export async function recordPostView(postId: string) {
   const { error } = await db().rpc('record_post_view', { p_post_id: postId });
   if (error) throw new Error(error.message);
 }
+export async function getPostViewers(postId: string) {
+  const { data, error } = await db().from('post_view_events').select('viewer_id,viewed_at')
+    .eq('post_id', postId).order('viewed_at', { ascending: false }).limit(500);
+  if (error) throw new Error(error.message);
+  const rows = data || [];
+  const profiles = await getPublicProfiles([...new Set(rows.map((r: any) => r.viewer_id).filter(Boolean))]);
+  const map = new Map(profiles.map((p: any) => [p.id, p]));
+  return rows.map((r: any) => ({ ...r, viewer: map.get(r.viewer_id) || null }));
+}
+
+export async function getPublicPostViewCount(postId: string) {
+  const { data, error } = await db().rpc('get_public_post_view_count', { p_post_id: postId });
+  if (error) throw new Error(error.message);
+  return Number(data || 0);
+}
+
+export async function searchMyFriends(query: string) {
+  const userId = me();
+  const { data, error } = await db().from('friends').select('user_a,user_b')
+    .or(`user_a.eq.${userId},user_b.eq.${userId}`).limit(500);
+  if (error) throw new Error(error.message);
+  const ids = [...new Set((data || []).map((r: any) => r.user_a === userId ? r.user_b : r.user_a))];
+  if (!ids.length) return [];
+  let request = db().from('public_profiles').select('id,username,display_name,bio').in('id', ids);
+  const term = query.trim().replace(/^@/, '');
+  if (term) request = request.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`);
+  const result = await request.order('username').limit(30);
+  if (result.error) throw new Error(result.error.message);
+  return result.data || [];
+}
+
 export async function getPostAnalytics(postId: string) {
   const { data, error } = await db().rpc('get_post_analytics', { p_post_id: postId });
   if (error) throw new Error(error.message);
   return data;
 }
-export async function setPostEngagement(postId: string, kind: 'like'|'repost'|'bookmark'|'share', active=true) {
+export async function setPostEngagement(postId: string, kind: 'like'|'repost'|'bookmark'|'share'|'share', active=true) {
   const client = db();
   if (active) {
     const { error } = await client.from('post_engagement').upsert(
@@ -241,7 +296,7 @@ export async function setPostEngagement(postId: string, kind: 'like'|'repost'|'b
     if (error) throw new Error(error.message);
   }
 }
-export async function hasPostEngagement(postId: string, kind: 'like'|'repost'|'bookmark') {
+export async function hasPostEngagement(postId: string, kind: 'like'|'repost'|'bookmark'|'share') {
   const { data, error } = await db().from('post_engagement').select('post_id')
     .eq('post_id', postId).eq('user_id', me()).eq('kind', kind).maybeSingle();
   if (error) throw new Error(error.message);
@@ -254,9 +309,14 @@ export async function setPostFeedback(postId: string, kind: 'interested'|'not_in
   if (error) throw new Error(error.message);
 }
 export async function quotePost(postId: string, addedText: string) {
-  const { data, error } = await db().from('post_quotes')
-    .upsert({ post_id: postId, user_id: me(), added_text: addedText.trim() }, { onConflict: 'post_id,user_id' })
-    .select('*').single();
+  const text = addedText.trim();
+  if (!text) throw new Error('Add your thoughts before publishing the quote.');
+  const { data: original, error: originalError } = await db().from('posts').select('visibility,excluded_ids').eq('id', postId).is('deleted_at', null).single();
+  if (originalError || !original) throw new Error(originalError?.message || 'The quoted post is unavailable.');
+  const { data, error } = await db().from('posts').insert({
+    author_id: me(), author_kind: 'user', body: text, visibility: original.visibility, excluded_ids: original.excluded_ids || [],
+    quoted_post_id: postId, channel_id: null,
+  }).select('*').single();
   if (error) throw new Error(error.message);
   return data;
 }
@@ -373,9 +433,18 @@ export async function getProfileActivity(profile: any, active: string, own: bool
     if (error) throw new Error(error.message); return data || [];
   }
   if (active === 'Quotes') {
-    const { data, error } = await client.from('post_quotes').select('*,posts(*)')
-      .eq('user_id', profile.id).order('created_at', { ascending: false }).limit(50);
-    if (error) throw new Error(error.message); return data || [];
+    const { data, error } = await client.from('posts').select('*')
+      .eq('author_id', profile.id).not('quoted_post_id', 'is', null).is('deleted_at', null)
+      .order('created_at', { ascending: false }).limit(50);
+    if (error) throw new Error(error.message);
+    const rows = data || [];
+    const originals = rows.map((r: any) => r.quoted_post_id).filter(Boolean);
+    const { data: quoted, error: quotedError } = originals.length ? await client.from('posts').select('*').in('id', originals) : {data:[],error:null};
+    if (quotedError) throw new Error(quotedError.message);
+    const profiles = await getPublicProfiles([...(rows.map((r:any)=>r.author_id)), ...((quoted||[]).map((r:any)=>r.author_id))]);
+    const profileMap = new Map(profiles.map((p:any)=>[p.id,p]));
+    const quotedMap = new Map((quoted||[]).map((p:any)=>[p.id,{...p,author:profileMap.get(p.author_id)}]));
+    return rows.map((r:any)=>({...r,author:profileMap.get(r.author_id),quoted_post:quotedMap.get(r.quoted_post_id)||null}));
   }
   const { data, error } = await client.from('comments').select('*,posts(*)')
     .eq('author_id', profile.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(50);
