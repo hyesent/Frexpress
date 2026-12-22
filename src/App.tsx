@@ -240,7 +240,7 @@ function PostDetailPage({postId,profile,onBack,onToast}:any){
  const load=async()=>{setBusy(true);try{const [p,c]=await Promise.all([getPost(postId),getPostComments(postId)]);setPost(p);setComments(c)}catch(e:any){onToast(e.message)}finally{setBusy(false)}};
  useEffect(()=>{load()},[postId]);
  const send=async()=>{if(!body.trim()||sending)return;setSending(true);try{await createPostComment(postId,body.trim());setBody('');setComments(await getPostComments(postId));onToast('Reply posted')}catch(e:any){onToast(e.message)}finally{setSending(false)}};
- const sortedComments=[...comments].sort((a,b)=>sort==='Oldest'?new Date(a.created_at).getTime()-new Date(b.created_at).getTime():new Date(b.created_at).getTime()-new Date(a.created_at));
+ const sortedComments=[...comments].sort((a,b)=>sort==='Oldest'?new Date(a.created_at).getTime()-new Date(b.created_at).getTime():new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
  if(busy)return <div className="post-detail-loading"><div className="loading-row">Loading conversation…</div></div>;
  if(!post)return <div className="empty-state"><h3>Post unavailable</h3><button className="secondary" onClick={onBack}>Go back</button></div>;
  return <section className="post-detail-page">
