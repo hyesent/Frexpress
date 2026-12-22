@@ -1,4 +1,4 @@
-import { supabase, getCurrentUserId } from './supabase';
+import { supabase, getCurrentUserId, getAccessToken } from './supabase';
 
 type DbResult<T=any> = { data: T; error: any };
 const db = () => {
@@ -142,12 +142,33 @@ export async function createPostComment(postId: string, body: string) {
   return data;
 }
 export async function createPost(payload: any, signal?: AbortSignal) {
-  const query = db().from('posts').insert({
-    ...payload, author_id: me(), author_kind: 'user', channel_id: null,
-  }).select('*').single();
-  const { data, error } = await query.abortSignal(signal || new AbortController().signal);
-  if (error) throw new Error(error.message);
-  return data;
+  const client = db();
+  const token = getAccessToken();
+  if (!token) throw new Error('Your session has expired. Please sign in again.');
+
+  // Use the Supabase PostgREST endpoint directly for this cancellable insert.
+  // Fetch accepts AbortSignal natively; PostgrestBuilder.abortSignal() is not
+  // present in every installed @supabase/postgrest-js type/version.
+  const response = await fetch(`${client.supabaseUrl}/rest/v1/posts?select=*`, {
+    method: 'POST',
+    headers: {
+      apikey: client.supabaseKey,
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify({
+      ...payload, author_id: me(), author_kind: 'user', channel_id: null,
+    }),
+    ...(signal ? { signal } : {}),
+  });
+
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(result?.message || result?.details || result?.hint ||
+      `The post could not be published (HTTP ${response.status}).`);
+  }
+  return Array.isArray(result) ? result[0] : result;
 }
 export async function setPostCommentSettings(postId: string, enabled: boolean, allowlistEnabled: boolean, allowlist: string[]) {
   const client = db();
