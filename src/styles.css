@@ -244,3 +244,72 @@ body{background:#000;color:#fff}
 .danger-zone{border-bottom:0;}
 .standalone-footer{padding:15px 0;color:var(--muted);font-size:10px;text-align:center;}
 @media(max-width:560px){.app.standalone-page .main-shell{padding-left:17px;padding-right:17px;}.standalone-header{margin-left:-17px;margin-right:-17px;padding-left:17px;padding-right:17px;min-height:70px;}.standalone-fields{grid-template-columns:1fr;gap:13px;}.standalone-fields .wide-field{grid-column:auto;}.standalone-section .theme-options{grid-template-columns:repeat(2,minmax(0,1fr));}.standalone-header h1{font-size:21px;}}
+
+/* View-once and ephemeral poll interaction surfaces */
+.view-once-settings{display:grid;gap:10px;margin:8px 0;padding:12px;border:1px solid var(--border);border-radius:16px}
+.view-once-settings .chip-row{display:flex;flex-wrap:wrap;gap:8px}
+.view-once-settings label,.poll-composer label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
+.view-once-settings select,.poll-composer select{border:1px solid var(--border);border-radius:10px;padding:8px;background:var(--surface);color:var(--text)}
+.view-once-pill{display:flex;align-items:center;gap:10px;text-align:left;min-width:190px;max-width:100%;cursor:pointer}
+.view-once-pill:disabled{opacity:.72;cursor:default}
+.view-once-count{display:grid;place-items:center;flex:0 0 27px;height:27px;border-radius:50%;border:1px solid currentColor;font-weight:750;font-size:12px}
+.view-once-kind{font-size:11px;opacity:.7;margin-left:auto}
+.view-once-scrim{z-index:120}
+.view-once-viewer{width:min(560px,calc(100vw - 28px));max-height:88dvh;display:flex;flex-direction:column;gap:14px}
+.view-once-content{min-height:180px;max-height:60dvh;overflow:auto;display:grid;place-items:center;padding:18px;border-radius:18px;background:var(--surface-2,var(--panel));white-space:pre-wrap;overflow-wrap:anywhere}
+.view-once-timer{display:grid;place-items:center;min-width:34px;height:34px;border:1px solid var(--border);border-radius:50%;font-variant-numeric:tabular-nums}
+.poll-composer{width:min(520px,calc(100vw - 28px));display:grid;gap:12px}
+.poll-composer input{width:100%;box-sizing:border-box}
+.poll-option-input{display:flex;gap:8px;align-items:center}
+.poll-option-input input{flex:1}
+.poll-card{display:grid;gap:9px;min-width:min(260px,72vw)}
+.poll-option{position:relative;isolation:isolate;display:flex;justify-content:space-between;gap:12px;overflow:hidden;text-align:left;border:1px solid var(--border);border-radius:12px;padding:10px;background:transparent;color:var(--text)}
+.poll-option i{position:absolute;z-index:-1;inset:0 auto 0 0;background:var(--accent-soft,rgba(120,120,120,.14));pointer-events:none}
+.poll-option.selected{border-color:var(--text);font-weight:700}
+.community-invite-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.community-invite-tools input{flex:1;min-width:150px}
+.view-once-image,.view-once-content video{max-width:100%;max-height:58dvh;object-fit:contain;border-radius:12px}
+.view-once-content audio{width:100%;max-width:420px}
+.view-once-file{display:grid;justify-items:center;gap:8px;padding:24px;text-align:center}
+.community-member-alias{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0 12px;padding:9px;border:1px solid var(--border);border-radius:12px}
+.community-member-alias input:first-child{flex:1;min-width:130px}
+.community-member-alias input[type=color]{width:38px;height:34px;padding:2px;border:1px solid var(--border);border-radius:8px;background:transparent}
+
+/* BuisHub and direct-only call workspace */
+.buizhub .panel label{display:grid;gap:7px;margin:12px 0;color:var(--muted);font-size:12px}
+.buizhub .panel textarea{min-height:88px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);padding:12px}
+.browser-bar{display:flex;gap:7px;margin-bottom:12px}.browser-bar input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--text);padding:10px}
+.call-videos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.call-videos video{width:100%;min-height:120px;max-height:240px;object-fit:cover;background:#111;border-radius:12px}
+
+/* Quote posts and friend-first direct chat creation */
+.quoted-post-card{border:1px solid var(--line,rgba(128,128,128,.28));border-radius:14px;padding:12px;margin:10px 0 4px;cursor:pointer;overflow:hidden;background:var(--surface-soft,rgba(127,127,127,.045))}
+.quoted-post-author{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.86rem}
+.quoted-post-author span{opacity:.65;font-size:.78rem}
+.quoted-post-body{margin-top:7px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92rem;line-height:1.45}
+.post-view-count{display:inline-flex;align-items:center;gap:4px;font-size:.76rem;opacity:.7;padding:0 5px}
+.friend-chat-results{display:grid;gap:5px;max-height:260px;overflow:auto;margin:8px 0}
+.friend-chat-result{display:flex;align-items:center;gap:10px;width:100%;padding:9px;border:1px solid var(--line,rgba(128,128,128,.2));border-radius:11px;background:transparent;color:inherit;text-align:left}
+.friend-chat-result>span:nth-child(2){display:grid;gap:2px;flex:1}.friend-chat-result small{opacity:.65}.friend-chat-result.selected{border-color:var(--accent,#6877d8);background:var(--surface-soft,rgba(100,110,200,.1))}
+.x-comment-row{display:flex;align-items:flex-start;gap:9px;padding:10px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.16))}
+.comment-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;background:var(--surface-soft,rgba(127,127,127,.12));font-size:.78rem;font-weight:700}
+.comment-content{min-width:0;flex:1}.comment-byline{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.comment-byline strong{font-size:.84rem}.comment-byline span{font-size:.73rem;opacity:.62}.x-comment-row p{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Engagement feedback and rolling counters */
+.post-actions{overflow:visible;gap:clamp(8px,2.3vw,16px)}
+.post-actions>button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:27px;overflow:visible}
+.post-actions .rolling-count{display:inline-block;min-width:1ch;animation:count-roll-in .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes count-roll-in{0%{opacity:.2;transform:translateY(9px)}55%{opacity:1;transform:translateY(-2px)}100%{opacity:1;transform:translateY(0)}}
+.engagement-plus{position:absolute;left:50%;top:-18px;z-index:2;color:#35d07f;font-size:11px;font-weight:800;pointer-events:none;animation:plus-rise .82s ease-out forwards;text-shadow:0 1px 5px #0008}
+.like-plus{color:#35d07f}.share-plus{color:#35d07f}
+@keyframes plus-rise{0%{opacity:0;transform:translate(-50%,7px) scale(.75)}18%{opacity:1;transform:translate(-50%,0) scale(1.12)}65%{opacity:1;transform:translate(-50%,-15px) scale(1)}100%{opacity:0;transform:translate(-50%,-25px) scale(.96)}}
+.post-actions>button.liked{color:#f04455!important}.post-actions>button.reposted,.post-actions>button.bookmarked{color:#438bff!important}.post-actions>button.shared{color:#f04455!important}
+.repost-roll{display:inline-flex;animation:repost-roll .48s ease-out}@keyframes repost-roll{0%{transform:rotate(0)}55%{transform:rotate(190deg) scale(1.13)}100%{transform:rotate(360deg) scale(1)}}
+.bookmark-pulse{display:inline-flex;animation:bookmark-pulse .42s ease-out}@keyframes bookmark-pulse{0%{transform:scale(.75)}55%{transform:scale(1.28)}100%{transform:scale(1)}}
+.quote-count-button{font-size:11px!important}.quote-list-item{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);background:transparent;color:var(--text)}.quote-list-item strong{font-size:12px}.quote-list-item span{font-size:10px;color:var(--muted);margin-left:7px}.quote-list-item p{font-size:12px;margin:5px 0 0;white-space:pre-wrap}
+@media(prefers-reduced-motion:reduce){.post-actions .rolling-count,.engagement-plus,.repost-roll,.bookmark-pulse{animation:none!important}}
+
+.post-actions .view-count-wrap{position:relative;display:inline-flex;align-items:center;gap:4px}.post-actions .view-count-wrap .engagement-plus{left:50%;top:-18px}
+/* Compact X-like comment composer: text field plus send only. */
+.comment-compose{display:flex;align-items:center;gap:7px;padding:7px 9px;background:var(--surface);border:1px solid var(--line);border-radius:16px;margin-top:12px}
+.comment-compose input{min-width:0;flex:1;border:0!important;background:transparent!important;padding:9px 10px!important;color:var(--text);outline:none;box-shadow:none}
+.comment-compose button{width:36px;height:36px;flex:none;border-radius:12px}
