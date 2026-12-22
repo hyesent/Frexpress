@@ -62,22 +62,9 @@ export async function getPublicProfiles(ids: string[]) {
 
 export async function getFeed(scope: 'country'|'world'|'following'|'friends', limit=40, offset=0, section?: string) {
   const client = db();
-  let data: any[] | null = null;
-  let error: any = null;
-  if ((scope === 'country' || scope === 'world') && section === 'Channels') {
-    const result = await client.from('posts').select('*').not('channel_id', 'is', null)
-      .is('deleted_at', null).order('created_at', { ascending: false }).range(offset, offset + limit - 1);
-    data = result.data; error = result.error;
-  } else if ((scope === 'country' || scope === 'world') && section === 'Community') {
-    const result = await client.from('posts').select('*').not('community_id', 'is', null)
-      .is('deleted_at', null).order('created_at', { ascending: false }).range(offset, offset + limit - 1);
-    data = result.data; error = result.error;
-  } else {
-    const effectiveScope = (scope === 'country' || scope === 'world') && section === 'Friends' ? 'friends'
-      : (scope === 'country' || scope === 'world') && section === 'Following' ? 'following' : scope;
-    const result = await client.rpc('get_feed', { p_scope: effectiveScope, p_limit: limit, p_offset: offset });
-    data = result.data as any[] | null; error = result.error;
-  }
+  const result = await client.rpc('get_feed_v2', { p_scope:scope, p_section:section||'All', p_limit:limit, p_offset:offset });
+  const data = result.data as any[] | null;
+  const error = result.error;
   if (error) throw new Error(error.message);
   const posts: any[] = (data || []) as any[];
   if (!posts.length) return [];
@@ -129,14 +116,6 @@ export async function getFeed(scope: 'country'|'world'|'following'|'friends', li
       : profileMap.get(p.author_id) || null;
     return { ...p, author, quoted_post: p.quoted_post_id ? (quotedMap.get(p.quoted_post_id) || null) : null, ...(counts.get(p.id) || {}) };
   });
-  if (scope === 'country' && (section === 'Friends' || section === 'Following')) {
-    const ownProfile = await getMyProfile();
-    const country = String(ownProfile?.country || '').trim().toLowerCase();
-    if (country) enriched = enriched.filter((p: any) => String(p.author?.country || '').trim().toLowerCase() === country);
-  }
-  if (section === 'Trending') enriched.sort((a: any, b: any) =>
-    ((b.like_count || 0) + (b.comment_count || 0) + (b.repost_count || 0)) -
-    ((a.like_count || 0) + (a.comment_count || 0) + (a.repost_count || 0)));
   return enriched;
 }
 
@@ -146,7 +125,7 @@ export async function getPostQuotes(postId: string) {
     .is('deleted_at', null).order('created_at', { ascending: false }).limit(100);
   if (error) throw new Error(error.message);
   const rows = data || [];
-  const profiles = await getPublicProfiles([...new Set(rows.map((p: any) => p.author_id).filter(Boolean))]);
+  const profiles = await getPublicProfiles([...new Set<string>(rows.map((p: any) => String(p.author_id||'')).filter(Boolean))]);
   const map = new Map(profiles.map((p: any) => [p.id, p]));
   return rows.map((p: any) => ({ ...p, author: map.get(p.author_id) || null }));
 }
@@ -186,7 +165,7 @@ export async function getPostComments(postId: string) {
     .is('deleted_at', null).order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
   const rows = data || [];
-  const profiles = await getPublicProfiles([...new Set(rows.map((c: any) => c.author_id).filter(Boolean))]);
+  const profiles = await getPublicProfiles([...new Set<string>(rows.map((c: any) => String(c.author_id||'')).filter(Boolean))]);
   const map = new Map(profiles.map((p: any) => [p.id, p]));
   return rows.map((c: any) => ({ ...c, author: map.get(c.author_id) || null }));
 }
@@ -263,7 +242,7 @@ export async function getPostViewers(postId: string) {
     .eq('post_id', postId).order('viewed_at', { ascending: false }).limit(500);
   if (error) throw new Error(error.message);
   const rows = data || [];
-  const profiles = await getPublicProfiles([...new Set(rows.map((r: any) => r.viewer_id).filter(Boolean))]);
+  const profiles = await getPublicProfiles([...new Set<string>(rows.map((r: any) => String(r.viewer_id||'')).filter(Boolean))]);
   const map = new Map(profiles.map((p: any) => [p.id, p]));
   return rows.map((r: any) => ({ ...r, viewer: map.get(r.viewer_id) || null }));
 }
@@ -529,6 +508,14 @@ export async function getCommunities() {
   if (error) throw new Error(error.message);
   return data || [];
 }
+export async function getMyCommunityInvitations() {
+  const {data,error}=await db().from('community_invitations').select('id,community_id,inviter_id,created_at,communities(name,bio)').eq('invitee_id',me()).eq('status','pending').order('created_at',{ascending:false});
+  if(error)throw new Error(error.message);return data||[];
+}
+export async function respondCommunityInvitation(invitationId:string,accept:boolean) {
+  const {data,error}=await db().rpc('respond_community_invitation',{p_invitation_id:invitationId,p_accept:accept});
+  if(error)throw new Error(error.message);return data;
+}
 export async function joinCommunity(communityId:string) {
   const { data, error } = await db().rpc('join_community', { p_community_id:communityId });
   if (error) throw new Error(error.message);
@@ -548,61 +535,152 @@ export async function inviteToCommunity(communityId:string,userOrUsername:string
   return data;
 }
 export async function setCommunityGroupNickname(groupId:string,nickname:string,tagColor:string|null) {
-  const { data, error } = await db().rpc('set_community_group_nickname', { p_group_id:groupId, p_nickname:nickname.trim()||null, p_tag_color:tagColor });
+  const { data, error } = await db().rpc('set_community_group_nickname',{p_group_id:groupId,p_nickname:nickname.trim()||null,p_tag_color:tagColor});
   if (error) throw new Error(error.message);
   return data;
 }
-export async function appointCommunityGroupAdmin(communityId:string,groupId:string|null,userId:string,positionTag:string,level:number) {
-  const { data, error } = await db().rpc('appoint_community_group_admin', { p_community_id:communityId, p_group_id:groupId, p_user_id:userId, p_position_tag:positionTag, p_level:level });
+export async function appointCommunityGroupAdmin(communityId:string,groupId:string|null,userId:string,positionTag:string) {
+  let resolvedUserId=userId.trim();
+  if(!/^[0-9a-f-]{36}$/i.test(resolvedUserId)){
+    const {data,error}=await db().from('public_profiles').select('id').eq('username',resolvedUserId.replace(/^@/, '')).maybeSingle();
+    if(error)throw new Error(error.message); if(!data?.id)throw new Error('Administrator username was not found'); resolvedUserId=data.id;
+  }
+  const { data, error } = await db().rpc('appoint_community_group_admin', { p_community_id:communityId, p_group_id:groupId, p_user_id:resolvedUserId, p_position_tag:positionTag });
   if (error) throw new Error(error.message);
   return data;
+}
+export async function getCommunityAdminScopes(communityId:string) {
+  const {data,error}=await db().from('community_admins').select('id,group_id,admin_type,position_tag').eq('community_id',communityId).eq('user_id',me());
+  if(error)throw new Error(error.message);return data||[];
 }
 export async function isCommunityLevelAdmin(communityId:string) {
-  const { data, error } = await db().from('community_admins').select('id').eq('community_id',communityId).is('group_id',null).eq('user_id',me()).maybeSingle();
+  const { data, error } = await db().from('communities').select('id').eq('id',communityId).eq('created_by',me()).maybeSingle();
   if (error) throw new Error(error.message);
-  return Boolean(data);
+  if(data) return true;
+  const {data:admins,error:adminError}=await db().from('community_admins').select('id').eq('community_id',communityId).is('group_id',null).eq('user_id',me()).maybeSingle();
+  if(adminError)throw new Error(adminError.message); return Boolean(admins);
 }
 export async function getCommunityMembership(communityId:string) {
-  const { data, error } = await db().from('community_members').select('role,nickname,joined_at').eq('community_id',communityId).eq('user_id',me()).maybeSingle();
+  const { data, error } = await db().from('community_members').select('role,joined_at').eq('community_id',communityId).eq('user_id',me()).maybeSingle();
   if (error) throw new Error(error.message);
   return data;
 }
-export async function createCommunity(name: string) {
-  const { data, error } = await db().from('communities').insert({ name: name.trim(), created_by: me() }).select('*').single();
+export async function createCommunity(name: string,bio:string,visibility='public') {
+  const { data, error } = await db().rpc('create_community', { p_name:name.trim(),p_bio:bio.trim(),p_visibility:visibility });
   if (error) throw new Error(error.message);
   return data;
 }
 export async function getCommunityGroups(communityId: string) {
-  const { data, error } = await db().from('community_groups').select('*')
-    .eq('community_id', communityId).order('created_at', { ascending: true });
-  if (error) throw new Error(error.message);
-  return data || [];
+  const { data, error } = await db().from('community_groups').select('*').eq('community_id', communityId).order('created_at', { ascending: true });
+  if (error) throw new Error(error.message); return data || [];
 }
-export async function getCommunityAnnouncements(communityId:string) {
-  const { data, error } = await db().from('community_announcements').select('*').eq('community_id',communityId).order('created_at',{ascending:false}).limit(100);
-  if (error) throw new Error(error.message);
-  return data || [];
+export async function canManageCommunityGroup(groupId:string) {
+  const {data,error}=await db().rpc('can_manage_community_group',{p_group_id:groupId,p_user_id:me()});
+  if(error)throw new Error(error.message);return Boolean(data);
+}
+export async function getCommunityGroupMemberships(groupIds:string[]) {
+  if(!groupIds.length)return [];
+  const {data,error}=await db().from('community_group_members').select('group_id,nickname,tag_color,joined_at').eq('user_id',me()).in('group_id',groupIds);
+  if(error)throw new Error(error.message);return data||[];
+}
+export async function getCommunityAnnouncements(communityId:string,groupId:string|null=null) {
+  let query=db().from('community_announcements').select('*').eq('community_id',communityId);
+  query=groupId?query.eq('group_id',groupId):query.is('group_id',null);
+  const { data, error } = await query.order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(100);
+  if (error) throw new Error(error.message); return data || [];
 }
 export async function createCommunityAnnouncement(communityId:string,body:string,groupId:string|null=null) {
-  const { data, error } = await db().from('community_announcements').insert({community_id:communityId,group_id:groupId,author_id:me(),body:body.trim()}).select('*').single();
-  if (error) throw new Error(error.message);
-  return data;
+  const { data, error } = await db().rpc('create_community_announcement',{p_community_id:communityId,p_group_id:groupId,p_body:body.trim()});
+  if (error) throw new Error(error.message); return data;
 }
-export async function createCommunityGroup(communityId: string, name: string, parentGroupId: string|null) {
-  const { data, error } = await db().from('community_groups')
-    .insert({ community_id: communityId, name: name.trim(), parent_group_id: parentGroupId }).select('*').single();
-  if (error) throw new Error(error.message);
-  return data;
+export async function pinCommunityAnnouncement(id:string,pinned:boolean) {
+  const {data,error}=await db().rpc('pin_community_announcement',{p_announcement_id:id,p_pinned:pinned});
+  if(error)throw new Error(error.message);return data;
+}
+export async function createCommunityGroup(communityId: string, name: string,bio:string,parentGroupId: string|null) {
+  const { data, error } = await db().rpc('create_community_group',{p_community_id:communityId,p_name:name.trim(),p_bio:bio.trim(),p_parent_group_id:parentGroupId});
+  if (error) throw new Error(error.message); return data;
 }
 export async function joinCommunityGroup(groupId: string) {
   const { data, error } = await db().rpc('join_community_group', { p_group_id: groupId });
-  if (error) throw new Error(error.message);
-  return data;
+  if (error) throw new Error(error.message); return data;
 }
 export async function leaveCommunityGroup(groupId: string) {
   const { data, error } = await db().rpc('leave_community_group', { p_group_id: groupId });
-  if (error) throw new Error(error.message);
-  return data;
+  if (error) throw new Error(error.message); return data;
+}
+export async function getCommunityFeed(communityId:string,limit=40,offset=0) {
+  const {data,error}=await db().rpc('get_community_feed',{p_community_id:communityId,p_scope:'world',p_limit:limit,p_offset:offset});
+  if(error)throw new Error(error.message);
+  const posts=(data||[]) as any[]; if(!posts.length)return [];
+  const authors=await getPublicProfiles([...new Set(posts.map(p=>p.author_id).filter(Boolean))]);
+  const byId=new Map(authors.map(p=>[p.id,p]));
+  return posts.map(p=>({...p,author:byId.get(p.author_id)||null}));
+}
+export async function getCommunityGroupPosts(communityId:string,groupId:string,limit=40) {
+  const {data,error}=await db().from('posts').select('*').eq('community_id',communityId).eq('origin_group_id',groupId).is('deleted_at',null).order('created_at',{ascending:false}).limit(limit);
+  if(error)throw new Error(error.message);const rows=data||[];const authors=await getPublicProfiles([...new Set<string>(rows.map((p:any)=>String(p.author_id||'')).filter(Boolean))]);const byId=new Map(authors.map(p=>[p.id,p]));return rows.map((p:any)=>({...p,author:byId.get(p.author_id)||null}));
+}
+export async function getCommunityGroupMessages(groupId:string) {
+  const {data,error}=await db().from('community_group_messages').select('*').eq('group_id',groupId).is('deleted_at',null).order('is_pinned',{ascending:false}).order('created_at',{ascending:true}).limit(200);
+  if(error)throw new Error(error.message);const rows=data||[];const profiles=await getPublicProfiles([...new Set<string>(rows.map((m:any)=>m.sender_id).filter(Boolean))]);const byId=new Map(profiles.map(p=>[p.id,p]));return rows.map((m:any)=>({...m,author:byId.get(m.sender_id)||null}));
+}
+export async function sendCommunityGroupMessage(groupId:string,body:string) {
+  const {data,error}=await db().from('community_group_messages').insert({group_id:groupId,sender_id:me(),body:body.trim()}).select('*').single();
+  if(error)throw new Error(error.message);return {...data,author:await getPublicProfileById(data.sender_id).catch(()=>null)};
+}
+export async function pinCommunityGroupMessage(messageId:string,pinned:boolean) {
+  const {data,error}=await db().rpc('pin_community_group_message',{p_message_id:messageId,p_pinned:pinned});
+  if(error)throw new Error(error.message);return data;
+}
+export async function deleteCommunityGroupMessage(messageId:string) {
+  const {data,error}=await db().rpc('delete_community_group_message',{p_message_id:messageId});
+  if(error)throw new Error(error.message);return data;
+}
+export async function recordCommunityGroupMessageView(messageId:string) {
+  const {data,error}=await db().rpc('record_community_group_message_view',{p_message_id:messageId});
+  if(error)throw new Error(error.message);return data;
+}
+export async function getCommunityGroupMessageViewCount(messageId:string) {
+  const {data,error}=await db().rpc('get_community_group_message_view_count',{p_message_id:messageId});
+  if(error)throw new Error(error.message);return Number(data||0);
+}
+export async function getCommunityAnonymousSubmissions(groupId:string) {
+  const {data,error}=await db().from('community_anonymous_submissions').select('id,group_id,body,created_at').eq('group_id',groupId).order('created_at',{ascending:false}).limit(500);
+  if(error)throw new Error(error.message);return data||[];
+}
+export async function submitCommunityAnonymousText(groupId:string,body:string) {
+  const {data,error}=await db().rpc('submit_community_anonymous_text',{p_group_id:groupId,p_body:body.trim()});
+  if(error)throw new Error(error.message);return data;
+}
+export async function setCommunityAnonymousEnabled(groupId:string,enabled:boolean) {
+  const {data,error}=await db().rpc('set_community_anonymous_enabled',{p_group_id:groupId,p_enabled:enabled});
+  if(error)throw new Error(error.message);return data;
+}
+export async function getCommunityPolls(groupId:string) {
+  const {data,error}=await db().from('community_polls').select('*').eq('group_id',groupId).order('created_at',{ascending:false}).limit(100);
+  if(error)throw new Error(error.message);return data||[];
+}
+export async function createCommunityPoll(groupId:string,question:string,options:string[],visibility:'live'|'after_vote',lifecycle:string,expiresAt:string) {
+  const payload=options.map((text,index)=>({id:`option-${index+1}`,text}));
+  const {data,error}=await db().rpc('create_community_poll',{p_group_id:groupId,p_question:question,p_options:payload,p_results_visibility:visibility,p_lifecycle:lifecycle,p_expires_at:expiresAt});
+  if(error)throw new Error(error.message);return data;
+}
+export async function castCommunityPollVote(pollId:string,optionId:string) {
+  const {data,error}=await db().rpc('cast_community_poll_vote',{p_poll_id:pollId,p_option_id:optionId});
+  if(error)throw new Error(error.message);return data;
+}
+export async function getCommunityPollResults(pollId:string) {
+  const {data,error}=await db().rpc('get_community_poll_results',{p_poll_id:pollId});
+  if(error)throw new Error(error.message);return data;
+}
+export async function setCommunityGroupMessaging(groupId:string,manualAdminOnly:boolean,schedule:any) {
+  const {data,error}=await db().rpc('set_community_group_messaging',{p_group_id:groupId,p_manual_admin_only:manualAdminOnly,p_schedule_enabled:Boolean(schedule?.enabled),p_schedule_days:schedule?.days||[],p_lock_time:schedule?.lockTime||null,p_reopen_time:schedule?.reopenTime||null,p_timezone:schedule?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'});
+  if(error)throw new Error(error.message);return data;
+}
+export async function getCommunityGroupSettings(groupId:string) {
+  const {data,error}=await db().from('community_group_settings').select('*').eq('group_id',groupId).maybeSingle();
+  if(error)throw new Error(error.message);return data;
 }
 
 export async function getNotifications() {
@@ -639,8 +717,10 @@ export async function getChatRequests() {
   if (error) throw new Error(error.message);
   return data || [];
 }
-export async function createChatRequest(recipientId: string) {
-  const { data, error } = await db().rpc('create_chat_request', { p_recipient_id: recipientId });
+export async function createChatRequest(recipientId: string,initialMessage:string) {
+  const words=initialMessage.trim().split(/\s+/).filter(Boolean);
+  if(!words.length||words.length>100)throw new Error('Message requests must contain 1–100 words.');
+  const { data, error } = await db().rpc('create_chat_request', { p_recipient_id: recipientId,p_initial_message:initialMessage.trim() });
   if (error) throw new Error(error.message);
   return data;
 }

@@ -56,7 +56,7 @@ export async function getChatKey(chatId:string,userId:string,peerIds:string[],ep
  const peers=peerIds.filter(id=>id!==userId);
  const {data,error}=await supabase.from('chat_key_bundles').select('user_id,public_key').eq('chat_id',chatId).eq('epoch',epoch).in('user_id',peers);
  if(error)throw error;
- const byUser=new Map((data||[]).map((r:any)=>[r.user_id,r.public_key]));
+ const byUser=new Map<string,string>((data||[]).map((r:any)=>[String(r.user_id),String(r.public_key)]));
  const keys=new Map<string,CryptoKey>();
  for(const peer of peers){const publicKey=byUser.get(peer);if(publicKey)keys.set(peer,await derive(chatId,epoch,publicKey,pair))}
  return {epoch,keys,publicKeys:byUser,waitingFor:peers.length-keys.size};
