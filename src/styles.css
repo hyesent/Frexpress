@@ -413,3 +413,35 @@ body{background:#000;color:#fff}
 .app .detail-reply-footer button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:560px){.app .post-actions{gap:2px}.app .post-actions>button,.app .post-actions>.post-view-count{gap:3px;padding:4px 3px}.app .post-actions>button svg,.app .post-actions>.post-view-count svg{width:17px;height:17px;flex-basis:17px}.app .post-actions .rolling-count{font-size:10px}.app .profile-details{gap:8px 13px}.app .post-conversation-heading{align-items:flex-start}.app .detail-comment{gap:9px;padding:13px 1px}.app .detail-comment-avatar{width:34px;height:34px;flex-basis:34px}.app .quote-action-sheet,.app .quote-compose-sheet,.app .quote-list-sheet{border-radius:22px 22px 16px 16px}}
 .app .profile-tags .profile-job-tag>span{background:transparent!important;border:0!important;padding:0!important;border-radius:0!important}
+/* Frexpress² scroll-aware header and navigation behaviour.
+   Merge these rules into the app's main stylesheet. */
+.app .topbar {
+  transition: transform .24s cubic-bezier(.2,.75,.25,1), opacity .2s ease;
+  will-change: transform;
+}
+.app.chrome-hidden .topbar {
+  transform: translate3d(0,-105%,0);
+}
+.app .wordmark-tab-title {
+  font: 750 16px Manrope, sans-serif;
+  letter-spacing: -.35px;
+}
+.app .feed-tabs {
+  top: 66px;
+  transition: top .24s cubic-bezier(.2,.75,.25,1);
+}
+.app.chrome-hidden .feed-tabs { top: 0; }
+.app .section-tabs {
+  top: 112px;
+  transition: top .24s cubic-bezier(.2,.75,.25,1);
+}
+.app.chrome-hidden .section-tabs { top: 46px; }
+.app .bottom-nav {
+  transition: transform .24s cubic-bezier(.2,.75,.25,1), opacity .2s ease;
+  will-change: transform;
+}
+.app.chrome-hidden .bottom-nav {
+  transform: translate3d(0,110%,0) !important;
+  opacity: 0 !important;
+  pointer-events: none;
+}
