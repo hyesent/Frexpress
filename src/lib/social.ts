@@ -74,7 +74,7 @@ export async function getFeed(scope: 'country'|'world'|'following'|'friends', li
   const quotedIds: string[] = [...new Set<string>(posts.map((p: any) => p.quoted_post_id).filter((x: any): x is string => Boolean(x)))];
   const [profiles, channelsResult, engagements, comments, quotedResult] = await Promise.all([
     getPublicProfiles(authorIds),
-    channelIds.length ? client.from('channels').select('id,business_name,tier,badge').in('id', channelIds) : Promise.resolve({ data: [], error: null }),
+    channelIds.length ? client.from('channels').select('id,business_name,category,verification_status,badge').in('id', channelIds) : Promise.resolve({ data: [], error: null }),
     client.from('post_engagement').select('post_id,kind').in('post_id', ids),
     client.from('comments').select('id,post_id').in('post_id', ids).is('deleted_at', null),
     quotedIds.length ? client.from('posts').select('*').in('id', quotedIds).is('deleted_at', null) : Promise.resolve({data:[],error:null}),
@@ -112,7 +112,7 @@ export async function getFeed(scope: 'country'|'world'|'following'|'friends', li
   let enriched = posts.map((p: any) => {
     const channel = p.channel_id ? channelMap.get(p.channel_id) : null;
     const author = channel
-      ? { id: channel.id, display_name: channel.business_name, username: '', is_channel: true, tier: channel.tier, badge: channel.badge }
+      ? { id: channel.id, display_name: channel.business_name, username: '', is_channel: true, category: channel.category, verification_status: channel.verification_status, badge: channel.badge }
       : profileMap.get(p.author_id) || null;
     return { ...p, author, quoted_post: p.quoted_post_id ? (quotedMap.get(p.quoted_post_id) || null) : null, ...(counts.get(p.id) || {}) };
   });
@@ -147,9 +147,9 @@ export async function getPost(postId: string) {
   const counts = {like_count:likeCount,repost_count:repostCount,share_count:shareCount,bookmark_count:bookmarkCount,comment_count:commentCount,quote_count:quoteCount,view_count:viewCount};
   if (data.channel_id) {
     const { data: channel, error: channelError } = await db().from('channels')
-      .select('id,business_name,tier,badge').eq('id', data.channel_id).maybeSingle();
+      .select('id,business_name,category,verification_status,badge').eq('id', data.channel_id).maybeSingle();
     if (channelError) throw new Error(channelError.message);
-    return { ...data, ...counts, author: channel ? { id: channel.id, display_name: channel.business_name, username: '', is_channel: true, tier: channel.tier, badge: channel.badge } : null };
+    return { ...data, ...counts, author: channel ? { id: channel.id, display_name: channel.business_name, username: '', is_channel: true, category: channel.category, verification_status: channel.verification_status, badge: channel.badge } : null };
   }
   let author:any = await getPublicProfileById(data.author_id).catch(() => null);
   if(data.business_profile_id){const {data:businessProfile,error:businessError}=await db().from('business_profiles').select('business_name,category,location').eq('id',data.business_profile_id).maybeSingle();if(businessError)throw new Error(businessError.message);if(businessProfile)author={...(author||{}),display_name:businessProfile.business_name||author?.display_name,username:author?.username||'',is_business:true,business_category:businessProfile.category,business_location:businessProfile.location};}
