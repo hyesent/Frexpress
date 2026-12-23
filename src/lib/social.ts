@@ -637,7 +637,7 @@ export async function getCommunityGroupPosts(communityId:string,groupId:string,l
   if(error)throw new Error(error.message);const rows=data||[];const authors=await getPublicProfiles([...new Set<string>(rows.map((p:any)=>String(p.author_id||'')).filter(Boolean))]);const byId=new Map(authors.map(p=>[p.id,p]));return rows.map((p:any)=>({...p,author:byId.get(p.author_id)||null}));
 }
 export async function getCommunityGroupMessages(groupId:string) {
-  const {data,error}=await db().from('community_group_messages').select('*').eq('group_id',groupId).is('deleted_at',null).order('is_pinned',{ascending:false}).order('created_at',{ascending:true}).limit(200);
+  const {data,error}=await db().from('community_group_messages').select('*').eq('group_id',groupId).is('deleted_at',null).gt('expires_at',new Date().toISOString()).order('is_pinned',{ascending:false}).order('created_at',{ascending:true}).limit(200);
   if(error)throw new Error(error.message);const rows=data||[];const profiles=await getPublicProfiles([...new Set<string>(rows.map((m:any)=>m.sender_id).filter(Boolean))]);const byId=new Map(profiles.map(p=>[p.id,p]));return rows.map((m:any)=>({...m,author:byId.get(m.sender_id)||null}));
 }
 export async function sendCommunityGroupMessage(groupId:string,body:string) {
