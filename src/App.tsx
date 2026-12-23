@@ -9,7 +9,7 @@ import PageHeading from './pages/PageHeading';
 import LoadingScreen from './pages/LoadingScreen';
 import ChatAttachment from './components/ChatAttachment';
 import BuisHub, {PeerBusinessCall,ChannelVerificationPage,VerifiedIdentityWorkspace,ChannelProfilePage} from './pages/BuisHub';
-import {Home,MessageCircle,Radio,Compass,Camera,Users,Bell,Plus,Search,ChevronDown,ArrowLeft,MoreHorizontal,EyeOff,PhoneCall,Heart,Repeat2,MessageSquare,Bookmark,Share2,Eye,MapPin,Hash,Send,Image as ImageIcon,Smile,Lock,Settings as SettingsIcon,UserRound,Clock3,Check,Mic,Paperclip,Shield,Sun,Moon,LogOut,AtSign,ChartNoAxesColumnIncreasing,Menu,X,Play,Pause,Volume2,Filter,CalendarClock,Trash2,Quote,Globe,UserCheck,UserPlus,RefreshCw,Briefcase,GitBranch,Pin,BarChart3,CalendarDays,MessageSquareText,SendHorizontal,Clock,Video,Megaphone,ChevronRight} from 'lucide-react';
+import {Home,MessageCircle,Radio,ShieldCheck,Compass,Camera,Users,Bell,Plus,Search,ChevronDown,ArrowLeft,MoreHorizontal,EyeOff,PhoneCall,Heart,Repeat2,MessageSquare,Bookmark,Share2,Eye,MapPin,Hash,Send,Image as ImageIcon,Smile,Lock,Settings as SettingsIcon,UserRound,Clock3,Check,Mic,Paperclip,Shield,Sun,Moon,LogOut,AtSign,ChartNoAxesColumnIncreasing,Menu,X,Play,Pause,Volume2,Filter,CalendarClock,Trash2,Quote,Globe,UserCheck,UserPlus,RefreshCw,Briefcase,GitBranch,Pin,BarChart3,CalendarDays,MessageSquareText,SendHorizontal,Clock,Video,Megaphone,ChevronRight} from 'lucide-react';
 
 type Tab='Home'|'Chats'|'Spaces'|'Discover'|'Camera'|'Community';
 type Post=any;
@@ -238,6 +238,7 @@ function ProfilePage({profile,own,onBack,onToast}:any){
  const nav=useNavigate();
  const [relationship,setRelationship]=useState<any>({followState:null,reverseFollowState:null,isFriend:false});
  const [publicFigureBadge,setPublicFigureBadge]=useState<any>(null),[fanClubs,setFanClubs]=useState<any[]>([]),[joinedFanClubs,setJoinedFanClubs]=useState<string[]>([]),[newFanClubName,setNewFanClubName]=useState('');
+  const [publicFigureIntroduction,setPublicFigureIntroduction]=useState(''),[publicFigureRequestOpen,setPublicFigureRequestOpen]=useState(false),[activeFanClub,setActiveFanClub]=useState<any>(null),[fanClubPostBody,setFanClubPostBody]=useState(''),[fanClubMembersClub,setFanClubMembersClub]=useState<any>(null),[fanClubMembers,setFanClubMembers]=useState<any[]>([]);
  const items=own?['Posts','Reposts','Quotes','Liked posts','Comments','Bookmarks','Friend Requests','Follow Requests','Recently viewed posts','Profile visitors','Recently deleted',...(publicFigureBadge?['Personal Connection Requests']:[])]:['Posts','Reposts','Quotes','Liked posts','Comments','Bookmarks'];
  const [active,setActive]=useState('Posts'),[rows,setRows]=useState<any[]>([]),[busy,setBusy]=useState(false),[requestMessageOpen,setRequestMessageOpen]=useState(false),[requestMessageText,setRequestMessageText]=useState('');
  useEffect(()=>{if(!own)getRelationshipState(profile.id).then(setRelationship).catch(()=>{})},[profile.id,own]);
