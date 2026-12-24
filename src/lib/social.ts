@@ -680,9 +680,10 @@ export async function getCommunityPolls(groupId:string) {
   const {data,error}=await db().from('community_polls').select('*').eq('group_id',groupId).order('created_at',{ascending:false}).limit(100);
   if(error)throw new Error(error.message);return data||[];
 }
-export async function createCommunityPoll(groupId:string,question:string,options:string[],visibility:'live'|'after_vote',lifecycle:string,expiresAt:string) {
+export async function createCommunityPoll(groupId:string,question:string,options:string[],visibility:'live'|'after_vote',lifecycle:string,expiresAt:string,origin:'chat'|'page'='page') {
   const payload=options.map((text,index)=>({id:`option-${index+1}`,text}));
-  const {data,error}=await db().rpc('create_community_poll',{p_group_id:groupId,p_question:question,p_options:payload,p_results_visibility:visibility,p_lifecycle:lifecycle,p_expires_at:expiresAt});
+  const rpc=origin==='chat'?'create_community_chat_poll':'create_community_poll';
+  const {data,error}=await db().rpc(rpc,{p_group_id:groupId,p_question:question,p_options:payload,p_results_visibility:visibility,p_lifecycle:lifecycle,p_expires_at:expiresAt});
   if(error)throw new Error(error.message);return data;
 }
 export async function castCommunityPollVote(pollId:string,optionId:string) {
