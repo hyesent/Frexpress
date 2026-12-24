@@ -17,6 +17,9 @@ function extractFaceFeatures(points:FaceLandmark[],source:HTMLVideoElement|HTMLI
  const eyeTilt=clamp((p(263).y-p(33).y)/faceWidth,-.035,.035);
  const jawWidth=distance(p(172),p(397))/faceWidth;
  const noseLength=distance(p(168),p(2))/faceHeight;
+ const eyeMid={x:(p(33).x+p(263).x)/2,y:(p(33).y+p(263).y)/2};
+ const eyeToNose=distance(eyeMid,p(2))/faceHeight;
+ const noseToMouth=distance(p(2),p(13))/faceHeight;
  const noseWidth=distance(p(129),p(358))/faceWidth;
  const mouthWidth=distance(p(61),p(291))/faceWidth;
  const lipFullness=clamp(distance(p(13),p(14))/Math.max(.01,distance(p(61),p(291)))*3,.25,.85);
@@ -26,7 +29,7 @@ function extractFaceFeatures(points:FaceLandmark[],source:HTMLVideoElement|HTMLI
   const canvas=document.createElement('canvas');canvas.width=source instanceof HTMLVideoElement?source.videoWidth:source.naturalWidth;canvas.height=source instanceof HTMLVideoElement?source.videoHeight:source.naturalHeight;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});if(ctx){ctx.drawImage(source,0,0,canvas.width,canvas.height);const cheek=p(123),x=clamp(Math.round(cheek.x*canvas.width),0,canvas.width-1),y=clamp(Math.round(cheek.y*canvas.height),0,canvas.height-1);const d=ctx.getImageData(x,y,1,1).data;const brightness=(d[0]+d[1]+d[2])/3;skinTone=brightness>205?0:brightness>175?1:brightness>145?2:brightness>115?3:brightness>85?4:5;}
  }catch{/* Keep a neutral default if browser pixel access is restricted. */}
- return {version:1,faceWidth:clamp(faceWidth/.43,.68,.9),faceHeight:clamp(faceHeight/.72,.76,.96),jawWidth:clamp(jawWidth,.62,.9),eyeSpacing:clamp(eyeSpacing,.27,.43),eyeSize,eyeTilt,browHeight:clamp((p(105).y-p(159).y)/faceHeight,.25,.8),noseLength:clamp(noseLength,.13,.25),noseWidth:clamp(noseWidth,.055,.14),mouthWidth:clamp(mouthWidth,.14,.31),lipFullness,skinTone,hairStyle:0,hairColor:0,eyeColor:0};
+ return {version:1,faceWidth:clamp(faceWidth/.43,.68,.9),faceHeight:clamp(faceHeight/.72,.76,.96),jawWidth:clamp(jawWidth,.62,.9),eyeSpacing:clamp(eyeSpacing,.27,.43),eyeSize,eyeTilt,browHeight:clamp((p(105).y-p(159).y)/faceHeight,.25,.8),noseLength:clamp(noseLength,.13,.25),eyeToNose:clamp(eyeToNose,.18,.34),noseToMouth:clamp(noseToMouth,.08,.22),noseWidth:clamp(noseWidth,.055,.14),mouthWidth:clamp(mouthWidth,.14,.31),lipFullness,skinTone,hairStyle:0,hairColor:0,eyeColor:0};
 }
 
 export default function CameraAvatarStudio({userId,onClose,onSaved,currentFeatures,currentBackgroundId=1,currentAvatar}:Props){
@@ -47,7 +50,7 @@ export default function CameraAvatarStudio({userId,onClose,onSaved,currentFeatur
     <div className="character-capture-actions"><button className="secondary" onClick={()=>fileInput.current?.click()}>Choose photo</button><button className="primary" onClick={captured?analyse:capture} disabled={loadingModel||analysing||(!captured&&!cameraReady)}>{loadingModel?'Preparing face scan…':analysing?'Measuring…':captured?'Measure my face':'Take face snapshot'}</button><input ref={fileInput} type="file" accept="image/*" hidden onChange={e=>chooseFile(e.target.files?.[0])}/></div>
     {captured&&<button className="quiet character-retake" onClick={()=>{setCaptured(false);setFeatures(null);setSource('camera');sourceRef.current=video.current;setError('')}}>Retake snapshot</button>}
    </div>
-   <div className="character-avatar-result"><div className="character-avatar-preview"><CharacterAvatar features={features} backgroundId={backgroundId} fallback="?"/></div><strong>{features?'Your character':'Your character preview'}</strong><span className="tiny muted">The face is illustrated from measured proportions.</span></div>
+   <div className="character-avatar-result"><div className="character-avatar-preview"><CharacterAvatar features={features} backgroundId={backgroundId} fallback="?"/></div><strong>{features?'Your character':'Your character preview'}</strong><span className="tiny muted">The face is illustrated from measured proportions.</span>{features&&<div className="character-measurements"><span>Eye spacing <b>{Math.round(features.eyeSpacing*100)}% of face width</b></span><span>Eye → nose <b>{Math.round(features.eyeToNose*100)}% of face height</b></span><span>Nose → mouth <b>{Math.round(features.noseToMouth*100)}% of face height</b></span><span>Jaw width <b>{Math.round(features.jawWidth*100)}% of face width</b></span><span>Face height <b>{Math.round(features.faceHeight*100)}% map scale</b></span></div>}</div>
   </div>
   {features&&<div className="character-avatar-options">
    <div className="character-option-group"><strong>Background</strong><div className="character-background-options">{AVATAR_BACKGROUNDS.map(bg=><button key={bg.id} className={backgroundId===bg.id?'selected':''} onClick={()=>setBackgroundId(bg.id)} aria-label={`${bg.name} background`} title={bg.name} style={{background:`linear-gradient(135deg,${bg.a},${bg.b})`}}/>)}</div></div>
