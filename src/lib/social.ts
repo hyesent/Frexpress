@@ -329,12 +329,11 @@ export async function deleteMyComments() {
   const { error } = await db().from('comments').update({ deleted_at: nowIso() }).eq('author_id',me()).is('deleted_at',null);
   if (error) throw new Error(error.message);
 }
-export async function likeComment(commentId: string) {
-  const { error } = await db().from('comment_likes').upsert(
-    { comment_id: commentId, user_id: me() }, { onConflict: 'comment_id,user_id', ignoreDuplicates: true },
-  );
+export async function likeComment(commentId: string, active = true) {
+  const { error } = await db().rpc('set_comment_like', { p_comment_id: commentId, p_active: active });
   if (error) throw new Error(error.message);
 }
+
 
 export async function followUser(targetId: string) {
   const { data, error } = await db().rpc('create_follow_request', { p_target_id: targetId });
@@ -464,9 +463,9 @@ export async function recordProfileVisit(profileId: string) {
 export async function createStory(payload: any) {
   const expires = new Date(Date.now() + payload.ttl_seconds * 1000).toISOString();
   const { data, error } = await db().from('stories').insert({
-    author_id: me(), kind: 'text', body: payload.body.trim(), background_id: Math.min(6, Math.max(1, Number(payload.background_id) || 1)), font_style: ['clean','editorial','rounded','mono'].includes(payload.font_style) ? payload.font_style : 'clean', text_color: /^#[0-9a-f]{6}$/i.test(payload.text_color || '') ? payload.text_color : '#ffffff', audience_type: payload.audience_type,
+    author_id: me(), kind: 'text', body: payload.body.trim(), background_id: Math.min(12, Math.max(1, Number(payload.background_id) || 1)), font_style: ['clean','editorial','rounded','mono','bold','handwritten'].includes(payload.font_style) ? payload.font_style : 'clean', text_color: /^#[0-9a-f]{6}$/i.test(payload.text_color || '') ? payload.text_color : '#ffffff', text_size: Math.max(14,Math.min(64,Number(payload.text_size)||28)), text_x: Math.max(12,Math.min(88,Number(payload.text_x)||50)), text_y: Math.max(12,Math.min(88,Number(payload.text_y)||50)), audience_type: payload.audience_type,
     audience: payload.audience, comments_enabled: payload.comments_enabled, likes_enabled: payload.likes_enabled,
-    chosen_ttl: `${payload.ttl_seconds} seconds`, expires_at: expires,
+    chosen_ttl: `${payload.ttl_seconds} seconds`, expires_at: expires, location: typeof payload.location === 'string' ? payload.location.trim().slice(0,120) || null : null,
   }).select('*').single();
   if (error) throw new Error(error.message);
   return data;
