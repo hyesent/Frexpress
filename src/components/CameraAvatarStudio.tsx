@@ -1,50 +1,60 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {supabase,api} from '../lib/supabase';
+import {api,supabase} from '../lib/supabase';
+import {AVATAR_BACKGROUNDS,CharacterAvatar,type AvatarFeatures} from './CharacterAvatar';
 
-type Props={userId:string;onClose:()=>void;onSaved:(url:string)=>void;currentAvatar?:string};
-type Backdrop='ink'|'sand'|'clay'|'ocean'|'rose'|'plain';
-const BACKDROPS:Record<Backdrop,{label:string;start:string;end:string}> = {
-  ink:{label:'Ink',start:'#151a20',end:'#343d46'},sand:{label:'Sand',start:'#c9b99e',end:'#eee0c6'},
-  clay:{label:'Clay',start:'#874f3e',end:'#c58a70'},ocean:{label:'Ocean',start:'#254e5c',end:'#75a1a2'},
-  rose:{label:'Rose',start:'#875d63',end:'#d3a5a0'},plain:{label:'Paper',start:'#f0eee8',end:'#d9d5cc'}
-};
-export default function CameraAvatarStudio({userId,onClose,onSaved,currentAvatar}:Props){
- const video=useRef<HTMLVideoElement>(null),canvas=useRef<HTMLCanvasElement>(null),stream=useRef<MediaStream|null>(null),fileInput=useRef<HTMLInputElement>(null),sourceImage=useRef<HTMLImageElement|null>(null);
- const [source,setSource]=useState<'camera'|'upload'>('camera'),[backdrop,setBackdrop]=useState<Backdrop>('ink'),[zoom,setZoom]=useState(1.7),[vertical,setVertical]=useState(0),[horizontal,setHorizontal]=useState(0);
- const [preview,setPreview]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[cameraReady,setCameraReady]=useState(false);
- useEffect(()=>{let alive=true;(async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera capture is not supported in this browser. Choose a photo instead.');const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:1280}},audio:false});if(!alive){s.getTracks().forEach(t=>t.stop());return;}stream.current=s;if(video.current){video.current.srcObject=s;await video.current.play();if(alive)setCameraReady(true)}}catch(e:any){if(alive)setError(e?.message||'Camera access was unavailable. You can choose a photo instead.')}})();return()=>{alive=false;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null}},[]);
- const getSource=()=>source==='camera'?video.current:sourceImage.current;
- const render=()=>{
-  const image=getSource(),c=canvas.current;if(!image||!c)return;
-  const iw=source==='camera'?(image as HTMLVideoElement).videoWidth:(image as HTMLImageElement).naturalWidth;
-  const ih=source==='camera'?(image as HTMLVideoElement).videoHeight:(image as HTMLImageElement).naturalHeight;
-  if(!iw||!ih){setError('The camera or photo is not ready yet.');return;}
-  const size=640,ctx=c.getContext('2d');if(!ctx)return;c.width=size;c.height=size;
-  const bg=BACKDROPS[backdrop],gradient=ctx.createLinearGradient(0,0,size,size);gradient.addColorStop(0,bg.start);gradient.addColorStop(1,bg.end);ctx.fillStyle=gradient;ctx.fillRect(0,0,size,size);
-  // A soft, low-contrast halo keeps the face distinct without inventing facial detail.
-  const halo=ctx.createRadialGradient(320,270,40,320,300,390);halo.addColorStop(0,'rgba(255,255,255,.13)');halo.addColorStop(1,'rgba(0,0,0,.16)');ctx.fillStyle=halo;ctx.fillRect(0,0,size,size);
-  const base=Math.min(iw,ih),crop=base/zoom,cx=iw/2+(horizontal/100)*base*.16,cy=ih*.43+(vertical/100)*base*.16;
-  const sx=Math.max(0,Math.min(iw-crop,cx-crop/2)),sy=Math.max(0,Math.min(ih-crop,cy-crop/2));
-  // Oval portrait window intentionally keeps the composition face-first.
-  ctx.save();ctx.beginPath();ctx.ellipse(320,315,254,292,0,0,Math.PI*2);ctx.clip();
-  if(source==='camera'){ctx.translate(size,0);ctx.scale(-1,1);}ctx.drawImage(image as CanvasImageSource,sx,sy,crop,crop,66,23,508,584);ctx.restore();
-  // Fine tonal finish only; facial features and proportions remain the real photograph.
-  const pixels=ctx.getImageData(0,0,size,size),d=pixels.data;
-  for(let i=0;i<d.length;i+=4){const a=(d[i]+d[i+1]+d[i+2])/3;d[i]=Math.min(255,(d[i]-a)*1.025+a);d[i+1]=Math.min(255,(d[i+1]-a)*1.025+a);d[i+2]=Math.min(255,(d[i+2]-a)*1.025+a)}
-  ctx.putImageData(pixels,0,0);
-  ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(320,315,254,292,0,0,Math.PI*2);ctx.stroke();
-  setPreview(c.toDataURL('image/webp',.92));setError('');
- };
- const chooseFile=(file?:File)=>{if(!file)return;if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)){setError('Choose a JPG, PNG or WebP photo.');return;}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{if(sourceImage.current?.src.startsWith('blob:'))URL.revokeObjectURL(sourceImage.current.src);sourceImage.current=img;setSource('upload');setCameraReady(true);setPreview('');setError('');};img.onerror=()=>setError('That photo could not be opened.');img.src=url;};
- const save=async()=>{if(!supabase||!preview){setError('Create a preview before saving.');return;}setBusy(true);setError('');try{const response=await fetch(preview),blob=await response.blob(),path=`${userId}/face-${Date.now()}.webp`;const {error:uploadError}=await supabase.storage.from('profile-avatars').upload(path,blob,{contentType:'image/webp',upsert:false,cacheControl:'31536000'});if(uploadError)throw uploadError;const {data}=supabase.storage.from('profile-avatars').getPublicUrl(path);const url=data.publicUrl;await api('/profile/me',{method:'PATCH',body:JSON.stringify({avatar_url:url})});if(currentAvatar){try{const oldUrl=new URL(currentAvatar),marker='/profile-avatars/';const at=oldUrl.pathname.indexOf(marker);if(at>=0){const oldPath=decodeURIComponent(oldUrl.pathname.slice(at+marker.length));if(oldPath&&oldPath!==path)await supabase.storage.from('profile-avatars').remove([oldPath]);}}catch{/* Keep the new avatar even if an old external asset cannot be cleaned up. */}}onSaved(url);}catch(e:any){setError(e?.message||'The avatar could not be saved.');}finally{setBusy(false)}};
- return <div className="scrim" onClick={onClose}><section className="sheet camera-avatar-studio face-avatar-studio" role="dialog" aria-modal="true" aria-labelledby="face-avatar-title" onClick={e=>e.stopPropagation()}>
-  <div className="sheet-head"><div><p className="eyebrow">YOUR PROFILE IMAGE</p><h2 id="face-avatar-title">Face portrait</h2><p className="tiny muted">Keep your real face. Frame it, choose a backdrop and save.</p></div><button className="icon-btn" onClick={onClose} aria-label="Close avatar editor">×</button></div>
-  <div className="face-avatar-preview-wrap">{preview?<img className="face-avatar-preview" src={preview} alt="Face portrait preview"/>:source==='camera'?<div className="camera-avatar-stage live face-camera-stage"><video ref={video} muted playsInline autoPlay/><span className="face-guide-oval"/></div>:<div className="face-avatar-empty">Choose a clear, front-facing photo to begin.</div>}</div>
-  <canvas ref={canvas} hidden/><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden onChange={e=>chooseFile(e.target.files?.[0])}/>
-  <div className="face-avatar-source-row"><button className={source==='camera'?'selected':'secondary'} onClick={()=>{setSource('camera');setPreview('');setError('')}}>Use camera</button><button className="secondary" onClick={()=>fileInput.current?.click()}>Choose photo</button>{currentAvatar&&<span className="tiny muted">Current portrait will stay until saved.</span>}</div>
-  <div className="face-avatar-controls"><label>Face size <input type="range" min="1.05" max="2.15" step=".01" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label><label>Vertical position <input type="range" min="-45" max="45" value={vertical} onChange={e=>setVertical(Number(e.target.value))}/></label><label>Horizontal position <input type="range" min="-45" max="45" value={horizontal} onChange={e=>setHorizontal(Number(e.target.value))}/></label></div>
-  <div className="face-avatar-backdrops"><span className="tiny muted">Backdrop</span><div>{(Object.keys(BACKDROPS) as Backdrop[]).map(key=><button key={key} className={backdrop===key?'backdrop-swatch selected':'backdrop-swatch'} style={{'--swatch-a':BACKDROPS[key].start,'--swatch-b':BACKDROPS[key].end} as React.CSSProperties} onClick={()=>setBackdrop(key)} aria-label={`${BACKDROPS[key].label} backdrop`} title={BACKDROPS[key].label}/>)}</div></div>
+type Props={userId:string;onClose:()=>void;onSaved:(avatar:{avatar_features:AvatarFeatures;avatar_background_id:number;avatar_url:null})=>void;currentFeatures?:AvatarFeatures|null;currentBackgroundId?:number;currentAvatar?:string|null};
+type FaceLandmark={x:number;y:number;z?:number};
+const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
+const distance=(a:FaceLandmark,b:FaceLandmark)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+function extractFaceFeatures(points:FaceLandmark[],source:HTMLVideoElement|HTMLImageElement):AvatarFeatures {
+ const p=(i:number)=>points[i]||{x:.5,y:.5};
+ const faceWidth=Math.max(.12,distance(p(234),p(454)));
+ const faceHeight=Math.max(.15,distance(p(10),p(152)));
+ const eyeSpacing=distance(p(33),p(263))/faceWidth;
+ const leftEye=distance(p(33),p(133))/faceWidth,rightEye=distance(p(362),p(263))/faceWidth;
+ const eyeSize=clamp((leftEye+rightEye)/2,.075,.14);
+ const eyeTilt=clamp((p(263).y-p(33).y)/faceWidth,-.035,.035);
+ const jawWidth=distance(p(172),p(397))/faceWidth;
+ const noseLength=distance(p(168),p(2))/faceHeight;
+ const noseWidth=distance(p(129),p(358))/faceWidth;
+ const mouthWidth=distance(p(61),p(291))/faceWidth;
+ const lipFullness=clamp(distance(p(13),p(14))/Math.max(.01,distance(p(61),p(291)))*3,.25,.85);
+ // Estimate a natural skin-tone family from cheek pixels; no source pixels are saved.
+ let skinTone=2;
+ try{
+  const canvas=document.createElement('canvas');canvas.width=source instanceof HTMLVideoElement?source.videoWidth:source.naturalWidth;canvas.height=source instanceof HTMLVideoElement?source.videoHeight:source.naturalHeight;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(ctx){ctx.drawImage(source,0,0,canvas.width,canvas.height);const cheek=p(123),x=clamp(Math.round(cheek.x*canvas.width),0,canvas.width-1),y=clamp(Math.round(cheek.y*canvas.height),0,canvas.height-1);const d=ctx.getImageData(x,y,1,1).data;const brightness=(d[0]+d[1]+d[2])/3;skinTone=brightness>205?0:brightness>175?1:brightness>145?2:brightness>115?3:brightness>85?4:5;}
+ }catch{/* Keep a neutral default if browser pixel access is restricted. */}
+ return {version:1,faceWidth:clamp(faceWidth/.43,.68,.9),faceHeight:clamp(faceHeight/.72,.76,.96),jawWidth:clamp(jawWidth,.62,.9),eyeSpacing:clamp(eyeSpacing,.27,.43),eyeSize,eyeTilt,browHeight:clamp((p(105).y-p(159).y)/faceHeight,.25,.8),noseLength:clamp(noseLength,.13,.25),noseWidth:clamp(noseWidth,.055,.14),mouthWidth:clamp(mouthWidth,.14,.31),lipFullness,skinTone,hairStyle:0,hairColor:0,eyeColor:0};
+}
+
+export default function CameraAvatarStudio({userId,onClose,onSaved,currentFeatures,currentBackgroundId=1,currentAvatar}:Props){
+ const video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null),fileInput=useRef<HTMLInputElement>(null),sourceRef=useRef<HTMLVideoElement|HTMLImageElement|null>(null),detector=useRef<any>(null),photoUrl=useRef('');
+ const [source,setSource]=useState<'camera'|'upload'>('camera'),[cameraReady,setCameraReady]=useState(false),[captured,setCaptured]=useState(false),[loadingModel,setLoadingModel]=useState(true),[analysing,setAnalysing]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[features,setFeatures]=useState<AvatarFeatures|null>(currentFeatures||null),[backgroundId,setBackgroundId]=useState(currentBackgroundId||1);
+ useEffect(()=>{let live=true;(async()=>{try{const visionModule=await import('@mediapipe/tasks-vision');const vision=await visionModule.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');const task=await visionModule.FaceLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'CPU'},runningMode:'IMAGE',numFaces:1});if(live)detector.current=task;else task.close();}catch(e:any){if(live)setError('Face measurement could not load. Check your connection and try again.');}finally{if(live)setLoadingModel(false)}})();return()=>{live=false;detector.current?.close?.();stream.current?.getTracks().forEach(t=>t.stop());if(photoUrl.current)URL.revokeObjectURL(photoUrl.current)}},[]);
+ useEffect(()=>{let live=true;(async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is unavailable. Choose a front-facing photo instead.');const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:1280}}});if(!live){s.getTracks().forEach(t=>t.stop());return;}stream.current=s;if(video.current){video.current.srcObject=s;await video.current.play();sourceRef.current=video.current;setCameraReady(true)}}catch(e:any){if(live)setError(e?.message||'Camera access was not granted.')}})();return()=>{live=false;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null}},[]);
+ const capture=()=>{const liveVideo=video.current;if(!liveVideo||!cameraReady||!liveVideo.videoWidth)return;const snap=document.createElement('canvas');snap.width=liveVideo.videoWidth;snap.height=liveVideo.videoHeight;const ctx=snap.getContext('2d');if(!ctx)return;ctx.drawImage(liveVideo,0,0,snap.width,snap.height);const image=new Image();image.onload=()=>{sourceRef.current=image;setCaptured(true);setError('')};image.onerror=()=>setError('The camera snapshot could not be prepared. Try again.');image.src=snap.toDataURL('image/jpeg',.9)};
+ const chooseFile=(file?:File)=>{if(!file)return;if(!file.type.startsWith('image/')){setError('Choose an image file.');return;}if(photoUrl.current)URL.revokeObjectURL(photoUrl.current);photoUrl.current=URL.createObjectURL(file);const img=new Image();img.onload=()=>{sourceRef.current=img;setSource('upload');setCaptured(true);setFeatures(null);setError('')};img.onerror=()=>setError('This photo could not be opened.');img.src=photoUrl.current};
+ const analyse=()=>{const image=sourceRef.current;if(!image||!detector.current){setError('Face measurement is not ready yet.');return;}setAnalysing(true);setError('');try{const result=detector.current.detect(image);const points=result.faceLandmarks?.[0] as FaceLandmark[]|undefined;if(!points||points.length<400){setError('No clear face found. Face the camera directly, use even light and keep your full face visible.');setFeatures(null);return;}setFeatures(extractFaceFeatures(points,image));}catch(e:any){setError(e?.message||'Could not measure this face. Try another front-facing image.')}finally{setAnalysing(false)}};
+ const updateFeature=(key:keyof AvatarFeatures,value:number)=>setFeatures(old=>old?({...old,[key]:value} as AvatarFeatures):old);
+ const save=async()=>{if(!features)return;setSaving(true);setError('');try{const avatar={...features};await api('/profile/me',{method:'PATCH',body:JSON.stringify({avatar_features:avatar,avatar_background_id:backgroundId,avatar_url:null})});if(currentAvatar&&supabase){try{const oldUrl=new URL(currentAvatar),marker='/profile-avatars/';const at=oldUrl.pathname.indexOf(marker);if(at>=0){const oldPath=decodeURIComponent(oldUrl.pathname.slice(at+marker.length));if(oldPath)await supabase.storage.from('profile-avatars').remove([oldPath]);}}catch{/* Character save remains successful if a legacy photo cannot be removed. */}}onSaved({avatar_features:avatar,avatar_background_id:backgroundId,avatar_url:null});}catch(e:any){setError(e?.message||'Your character avatar could not be saved.')}finally{setSaving(false)}};
+ return <div className="scrim avatar-studio-scrim" onClick={onClose}><section className="sheet character-avatar-studio" role="dialog" aria-modal="true" aria-labelledby="character-avatar-title" onClick={e=>e.stopPropagation()}>
+  <div className="sheet-head"><div><p className="eyebrow">CHARACTER BUILDER</p><h2 id="character-avatar-title">Build your face</h2><p className="tiny muted">A front-facing capture measures your features. Your photo is used only for measurement, never saved as your avatar.</p></div><button className="icon-btn" onClick={onClose} aria-label="Close avatar builder">×</button></div>
+  <div className="character-avatar-layout">
+   <div className="character-avatar-capture">
+    <div className="character-camera-frame"><video ref={video} muted playsInline autoPlay style={{display:source==='camera'&&!captured?'block':'none'}}/>{source==='upload'&&!captured&&<div className="character-camera-placeholder">Photo selected. Capture is ready for face measurement.</div>}{!captured&&source==='camera'&&<div className="character-face-guide"><i/><i/><i/></div>}{captured&&<div className="character-captured-overlay"><span className="character-captured-check">✓</span><strong>Face capture ready</strong><small>Only facial measurements are kept.</small></div>}{!cameraReady&&source==='camera'&&!captured&&<span className="camera-loading-note">Opening front camera…</span>}</div>
+    <div className="character-capture-actions"><button className="secondary" onClick={()=>fileInput.current?.click()}>Choose photo</button><button className="primary" onClick={captured?analyse:capture} disabled={loadingModel||analysing||(!captured&&!cameraReady)}>{loadingModel?'Preparing face scan…':analysing?'Measuring…':captured?'Measure my face':'Take face snapshot'}</button><input ref={fileInput} type="file" accept="image/*" hidden onChange={e=>chooseFile(e.target.files?.[0])}/></div>
+    {captured&&<button className="quiet character-retake" onClick={()=>{setCaptured(false);setFeatures(null);setSource('camera');sourceRef.current=video.current;setError('')}}>Retake snapshot</button>}
+   </div>
+   <div className="character-avatar-result"><div className="character-avatar-preview"><CharacterAvatar features={features} backgroundId={backgroundId} fallback="?"/></div><strong>{features?'Your character':'Your character preview'}</strong><span className="tiny muted">The face is illustrated from measured proportions.</span></div>
+  </div>
+  {features&&<div className="character-avatar-options">
+   <div className="character-option-group"><strong>Background</strong><div className="character-background-options">{AVATAR_BACKGROUNDS.map(bg=><button key={bg.id} className={backgroundId===bg.id?'selected':''} onClick={()=>setBackgroundId(bg.id)} aria-label={`${bg.name} background`} title={bg.name} style={{background:`linear-gradient(135deg,${bg.a},${bg.b})`}}/>)}</div></div>
+   <div className="character-option-grid"><label>Hair style<select value={features.hairStyle} onChange={e=>updateFeature('hairStyle',Number(e.target.value))}><option value={0}>Soft fringe</option><option value={1}>Curly</option><option value={2}>Natural</option><option value={3}>Side swept</option></select></label><label>Hair colour<select value={features.hairColor} onChange={e=>updateFeature('hairColor',Number(e.target.value))}><option value={0}>Black</option><option value={1}>Dark brown</option><option value={2}>Brown</option><option value={3}>Chestnut</option><option value={4}>Blonde</option><option value={5}>Blue black</option><option value={6}>Burgundy</option></select></label><label>Eye colour<select value={features.eyeColor} onChange={e=>updateFeature('eyeColor',Number(e.target.value))}><option value={0}>Dark brown</option><option value={1}>Brown</option><option value={2}>Green</option><option value={3}>Blue</option><option value={4}>Charcoal</option></select></label><label>Skin tone<select value={features.skinTone} onChange={e=>updateFeature('skinTone',Number(e.target.value))}><option value={0}>Light</option><option value={1}>Light-medium</option><option value={2}>Medium</option><option value={3}>Tan</option><option value={4}>Deep</option><option value={5}>Dark</option></select></label></div>
+   <details className="character-fine-tune"><summary>Fine-tune likeness</summary><div className="character-slider-grid">{([['Face width','faceWidth',.68,.9],['Jaw shape','jawWidth',.62,.9],['Eye spacing','eyeSpacing',.27,.43],['Eye size','eyeSize',.075,.14],['Nose length','noseLength',.13,.25],['Mouth width','mouthWidth',.14,.31]] as const).map(([label,key,min,max])=><label key={key}>{label}<input type="range" min={min} max={max} step=".005" value={features[key]} onChange={e=>updateFeature(key,Number(e.target.value))}/></label>)}</div></details>
+  </div>}
   {error&&<p className="error" role="alert">{error}</p>}
-  <div className="face-avatar-actions"><button className="secondary" onClick={render} disabled={source==='camera'?!cameraReady:!sourceImage.current}>Preview portrait</button><button className="primary" onClick={save} disabled={!preview||busy}>{busy?'Saving…':'Save portrait'}</button></div>
+  <div className="character-avatar-footer"><button className="secondary" onClick={onClose}>Cancel</button><button className="primary" disabled={!features||saving} onClick={save}>{saving?'Saving character…':'Save character avatar'}</button></div>
  </section></div>;
 }
