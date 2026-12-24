@@ -680,11 +680,19 @@ export async function getCommunityPolls(groupId:string) {
   const {data,error}=await db().from('community_polls').select('*').eq('group_id',groupId).order('created_at',{ascending:false}).limit(100);
   if(error)throw new Error(error.message);return data||[];
 }
-export async function createCommunityPoll(groupId:string,question:string,options:string[],visibility:'live'|'after_vote',lifecycle:string,expiresAt:string,origin:'chat'|'page'='page') {
+async function persistCommunityPoll(groupId:string,question:string,options:string[],visibility:'live'|'after_vote',lifecycle:string,expiresAt:string,origin:'chat'|'page') {
   const payload=options.map((text,index)=>({id:`option-${index+1}`,text}));
   const rpc=origin==='chat'?'create_community_chat_poll':'create_community_poll';
   const {data,error}=await db().rpc(rpc,{p_group_id:groupId,p_question:question,p_options:payload,p_results_visibility:visibility,p_lifecycle:lifecycle,p_expires_at:expiresAt});
   if(error)throw new Error(error.message);return data;
+}
+// Keep the page and chat creation paths separate so callers cannot accidentally
+// select the wrong permission/RPC path through a loosely typed configuration.
+export async function createCommunityPoll(groupId:string,question:string,options:string[],visibility:'live'|'after_vote',lifecycle:string,expiresAt:string) {
+  return persistCommunityPoll(groupId,question,options,visibility,lifecycle,expiresAt,'page');
+}
+export async function createCommunityChatPoll(groupId:string,question:string,options:string[],visibility:'live'|'after_vote',lifecycle:string,expiresAt:string) {
+  return persistCommunityPoll(groupId,question,options,visibility,lifecycle,expiresAt,'chat');
 }
 export async function castCommunityPollVote(pollId:string,optionId:string) {
   const {data,error}=await db().rpc('cast_community_poll_vote',{p_poll_id:pollId,p_option_id:optionId});
