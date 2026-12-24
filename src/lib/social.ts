@@ -247,9 +247,10 @@ export async function restorePost(postId: string) {
   const { error } = await db().from('posts').update({ deleted_at: null, deleted_restorable_until: null }).eq('id', postId);
   if (error) throw new Error(error.message);
 }
-export async function recordPostView(postId: string) {
-  const { error } = await db().rpc('record_post_view', { p_post_id: postId });
+export async function recordPostView(postId: string): Promise<boolean> {
+  const { data, error } = await db().rpc('record_post_view', { p_post_id: postId });
   if (error) throw new Error(error.message);
+  return Boolean(data?.recorded);
 }
 export async function getPostViewers(postId: string) {
   const { data, error } = await db().from('post_view_events').select('viewer_id,viewed_at')
@@ -475,6 +476,14 @@ export async function getStories() {
     .gt('expires_at', nowIso()).order('created_at', { ascending: false }).limit(100);
   if (error) throw new Error(error.message);
   return data || [];
+}
+export async function hasActivePublicStory(userId: string): Promise<boolean> {
+  if (!userId) return false;
+  const { data, error } = await db().from('stories').select('id')
+    .eq('author_id', userId).eq('audience_type', 'public')
+    .gt('expires_at', nowIso()).limit(1);
+  if (error) throw new Error(error.message);
+  return Boolean(data?.length);
 }
 export async function recordStoryView(storyId: string) {
   const { error } = await db().from('story_views').insert({ story_id: storyId, viewer_id: me() });
