@@ -185,7 +185,9 @@ export async function updatePostComment(commentId: string, body: string) {
   return api(`/comments/${commentId}`, { method: 'PATCH', body: JSON.stringify({ body: body.trim() }) });
 }
 export async function deletePostComment(commentId: string) {
-  return api(`/comments/${commentId}`, { method: 'DELETE' });
+  const { data, error } = await db().rpc('delete_post_comment', { p_comment_id: commentId });
+  if (error) throw new Error(error.message);
+  return data;
 }
 export async function createPost(payload: any, signal?: AbortSignal) {
   const query = db().from('posts').insert({
@@ -462,7 +464,7 @@ export async function recordProfileVisit(profileId: string) {
 export async function createStory(payload: any) {
   const expires = new Date(Date.now() + payload.ttl_seconds * 1000).toISOString();
   const { data, error } = await db().from('stories').insert({
-    author_id: me(), kind: 'text', body: payload.body.trim(), audience_type: payload.audience_type,
+    author_id: me(), kind: 'text', body: payload.body.trim(), background_id: Math.min(6, Math.max(1, Number(payload.background_id) || 1)), font_style: ['clean','editorial','rounded','mono'].includes(payload.font_style) ? payload.font_style : 'clean', text_color: /^#[0-9a-f]{6}$/i.test(payload.text_color || '') ? payload.text_color : '#ffffff', audience_type: payload.audience_type,
     audience: payload.audience, comments_enabled: payload.comments_enabled, likes_enabled: payload.likes_enabled,
     chosen_ttl: `${payload.ttl_seconds} seconds`, expires_at: expires,
   }).select('*').single();
@@ -509,10 +511,16 @@ export async function getStoryAnalytics(storyId: string) {
     client.from('story_analytics').select('*').eq('story_id', storyId).maybeSingle(),
     client.from('story_likes').select('story_id', { count: 'exact', head: true }).eq('story_id', storyId),
     client.from('story_comments').select('id', { count: 'exact', head: true }).eq('story_id', storyId),
-    client.from('story_views').select('id', { count: 'exact', head: true }).eq('story_id', storyId),
+    client.from('story_views').select('id,viewer_id,viewed_at').eq('story_id', storyId).order('viewed_at',{ascending:false}).limit(5000),
   ]);
   for (const r of [analytics, likes, comments, views]) if (r.error) throw new Error(r.error.message);
-  return { ...(analytics.data || {}), likes: likes.count || 0, comments: comments.count || 0, views: views.count || 0 };
+  const viewRows=views.data||[];
+  const byViewer=new Map<string,{viewer_id:string;view_count:number;last_viewed_at:string}>();
+  for(const row of viewRows){const id=String(row.viewer_id);const current=byViewer.get(id);if(current)current.view_count++;else byViewer.set(id,{viewer_id:id,view_count:1,last_viewed_at:row.viewed_at});}
+  const viewerProfiles=await getPublicProfiles([...byViewer.keys()]);
+  const profileMap=new Map(viewerProfiles.map((p:any)=>[p.id,p]));
+  const viewer_breakdown=[...byViewer.values()].map(v=>({...v,viewer:profileMap.get(v.viewer_id)||null}));
+  return { ...(analytics.data || {}), likes: likes.count || 0, comments: comments.count || 0, views: viewRows.length, unique_viewers: viewer_breakdown.length, viewer_breakdown };
 }
 
 export async function getCommunities() {
