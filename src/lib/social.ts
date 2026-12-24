@@ -53,11 +53,19 @@ export async function getPublicProfilesByUsernames(usernames: string[]) {
 
 export async function getPublicProfiles(ids: string[]) {
   if (!ids.length) return [];
-  const { data, error } = await db().from('public_profiles')
+  const uniqueIds=[...new Set(ids)];
+  const withAvatar=await db().from('public_profiles')
+    .select('id,username,display_name,avatar_url,bio,web_link,location,country,gender,job,age_class,is_private,verified_tier,joined_at,created_at,liked_posts_public,bookmarks_public,comments_public')
+    .in('id',uniqueIds);
+  if(!withAvatar.error)return withAvatar.data||[];
+  // Older deployments may not yet have applied the avatar view migration.
+  // Keep relationship requests usable while the avatar column is being rolled out.
+  if(!/avatar_url|column.*does not exist|schema cache/i.test(withAvatar.error.message||''))throw new Error(withAvatar.error.message);
+  const fallback=await db().from('public_profiles')
     .select('id,username,display_name,bio,web_link,location,country,gender,job,age_class,is_private,verified_tier,joined_at,created_at,liked_posts_public,bookmarks_public,comments_public')
-    .in('id', [...new Set(ids)]);
-  if (error) throw new Error(error.message);
-  return data || [];
+    .in('id',uniqueIds);
+  if(fallback.error)throw new Error(fallback.error.message);
+  return fallback.data||[];
 }
 
 export async function getFeed(scope: 'country'|'world'|'following'|'friends', limit=40, offset=0, section?: string) {
