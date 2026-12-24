@@ -41,6 +41,7 @@ export type AvatarFeatures = {
   rightBrowAngle?: number;
   noseTipWidth?: number;
   philtrumLength?: number;
+  noseProjection?: number;
 };
 
 export const AVATAR_BACKGROUNDS = [
@@ -72,7 +73,7 @@ export function CharacterAvatar({features,backgroundId=1,fallback='F',className=
   const left=cx-cheek,right=cx+cheek,forehead=cheek*clamp(f.foreheadWidth||.94,.78,1.08),cheekHalf=cheek*clamp(f.cheekboneWidth||1,.82,1.12),asym=clamp(f.faceAsymmetry||0,-.035,.035);
   const facePath=`M ${cx} ${top} C ${cx+forehead} ${top-2}, ${cx+cheekHalf+asym*30} 34, ${cx+cheek*.98} 53 C ${right-5} 73, ${cx+jawHalf} ${bottom-2}, ${cx+asym*12} ${bottom} C ${cx-jawHalf} ${bottom-2}, ${left+5} 75, ${cx-cheek*.98} 53 C ${cx-cheekHalf-asym*30} 34, ${cx-forehead} ${top-2}, ${cx} ${top} Z`;
   const eyeY=47-clamp(f.browHeight||.5,.25,.8)*3;
-  const noseTipY=eyeY+eyeToNose*62;
+  const noseTipY=eyeY+eyeToNose*62;const noseProject=clamp(f.noseProjection||.04,0,.18);
   const mouthY=Math.min(82,noseTipY+noseToMouth*62);const mouthTilt=clamp(f.mouthAngle||0,-.08,.08)*30;
   const eyeX1=50-spacing*50, eyeX2=50+spacing*50;
   const eyeColor=eyes[clamp(Math.round(f.eyeColor||0),0,eyes.length-1)];
@@ -106,7 +107,7 @@ export function CharacterAvatar({features,backgroundId=1,fallback='F',className=
       <path d={`M ${eyeX1-8} ${eyeY-7-(f.leftBrowHeight||0)*30} Q ${eyeX1} ${eyeY-12-(f.leftBrowHeight||0)*30} ${eyeX1+8} ${eyeY-7}`} transform={`rotate(${f.leftBrowAngle||0} ${eyeX1} ${eyeY-7})`} fill={hairColor} stroke={hairColor} strokeWidth="1.1" strokeLinecap="round"/>
       <path d={`M ${eyeX2-8} ${eyeY-7-(f.rightBrowHeight||0)*30} Q ${eyeX2} ${eyeY-12-(f.rightBrowHeight||0)*30} ${eyeX2+8} ${eyeY-7}`} transform={`rotate(${f.rightBrowAngle||0} ${eyeX2} ${eyeY-7})`} fill={hairColor} stroke={hairColor} strokeWidth="1.1" strokeLinecap="round"/>
       {eye(eyeX1,false)}{eye(eyeX2,true)}
-      <path d={`M 50 ${eyeY+5} Q ${50+noseW*18} ${eyeY+5+(noseTipY-eyeY)*.68} 50 ${noseTipY} Q ${50-noseW*18} ${noseTipY+2} ${50-noseW*24} ${noseTipY-2}`} fill="none" stroke="#875b49" strokeWidth={clamp(f.noseBridgeWidth||1.35,.7,2.4)} strokeLinecap="round"/>
+      <path d={`M 50 ${eyeY+5} Q ${50+noseW*(18+noseProject*45)} ${eyeY+5+(noseTipY-eyeY)*.68} 50 ${noseTipY} Q ${50-noseW*(18+noseProject*45)} ${noseTipY+2} ${50-noseW*24} ${noseTipY-2}`} fill="none" stroke="#875b49" strokeWidth={clamp(f.noseBridgeWidth||1.35,.7,2.4)} strokeLinecap="round"/>
       <ellipse cx="50" cy={noseTipY} rx={clamp(f.noseTipWidth||f.nostrilWidth||noseW*10,0.45,2.2)} ry="1.25" fill="#875b49" opacity=".22"/>
       <path d={`M 49 ${noseTipY+1} Q 50 ${noseTipY+2+(f.philtrumLength||.04)*30} 51 ${noseTipY+1}`} fill="none" stroke="#875b49" strokeOpacity=".55" strokeWidth=".7"/>
       <path d={`M ${50-mouthW*42} ${mouthY-mouthTilt} Q 50 ${mouthY-2+(f.cupidBow??lip)*5} ${50+mouthW*42} ${mouthY+mouthTilt} Q 50 ${mouthY+6+(f.lowerLipHeight??lip)*5} ${50-mouthW*42} ${mouthY-mouthTilt}`} fill="#a9535a" stroke="#7e4144" strokeWidth=".7"/>
