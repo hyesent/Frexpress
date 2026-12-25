@@ -429,6 +429,24 @@ export async function getProfileVisitors(userId=me()) {
   const byId = new Map(profiles.map((p: any) => [p.id, p]));
   return (data || []).map((x: any) => ({ ...x, visitor: byId.get(x.visitor_id) || null }));
 }
+export async function getProfileActivityCounts(profile: any, own: boolean) {
+  const client = db();
+  const count = async (query: any) => {
+    const { count: total, error } = await query;
+    if (error) throw new Error(error.message);
+    return Number(total || 0);
+  };
+  const [posts, reposts, quotes, liked, comments, bookmarks] = await Promise.all([
+    count(client.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', profile.id).is('deleted_at', null)),
+    count(client.from('post_engagement').select('post_id', { count: 'exact', head: true }).eq('user_id', profile.id).eq('kind', 'repost')),
+    count(client.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', profile.id).not('quoted_post_id', 'is', null).is('deleted_at', null)),
+    own || profile.liked_posts_public !== false ? count(client.from('post_engagement').select('post_id', { count: 'exact', head: true }).eq('user_id', profile.id).eq('kind', 'like')) : Promise.resolve(0),
+    own || profile.comments_public !== false ? count(client.from('comments').select('id', { count: 'exact', head: true }).eq('author_id', profile.id).is('deleted_at', null)) : Promise.resolve(0),
+    own || profile.bookmarks_public !== false ? count(client.from('post_engagement').select('post_id', { count: 'exact', head: true }).eq('user_id', profile.id).eq('kind', 'bookmark')) : Promise.resolve(0),
+  ]);
+  return { Posts: posts, Reposts: reposts, Quotes: quotes, 'Liked posts': liked, Comments: comments, Bookmarks: bookmarks };
+}
+
 export async function getProfileActivity(profile: any, active: string, own: boolean) {
   const client = db();
   if (active === 'Recently viewed posts') return own ? getRecentPostViews(profile.id) : [];
