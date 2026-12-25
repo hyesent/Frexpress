@@ -45,7 +45,7 @@ export async function getPublicProfilesByUsernames(usernames: string[]) {
   const names = [...new Set(usernames.map((name) => String(name).trim().replace(/^@/, '').toLowerCase()).filter((name) => /^[a-z0-9_.]{1,30}$/.test(name)))];
   if (!names.length) return [];
   const { data, error } = await db().from('public_profiles')
-    .select('id,username,display_name,avatar_features,avatar_background_id')
+    .select('id,username,display_name,avatar_features,avatar_background_id,avatar_url,avatar_mode')
     .or(names.map((name) => `username.ilike.${name}`).join(','));
   if (error) throw new Error(error.message);
   return data || [];
@@ -55,12 +55,12 @@ export async function getPublicProfiles(ids: string[]) {
   if (!ids.length) return [];
   const uniqueIds=[...new Set(ids)];
   const withAvatar=await db().from('public_profiles')
-    .select('id,username,display_name,avatar_features,avatar_background_id,avatar_url,bio,web_link,location,country,gender,job,age_class,is_private,verified_tier,joined_at,created_at,liked_posts_public,bookmarks_public,comments_public')
+    .select('id,username,display_name,avatar_features,avatar_background_id,avatar_url,avatar_mode,bio,web_link,location,country,gender,job,age_class,is_private,verified_tier,joined_at,created_at,liked_posts_public,bookmarks_public,comments_public')
     .in('id',uniqueIds);
   if(!withAvatar.error)return withAvatar.data||[];
   // Older deployments may not yet have applied the avatar view migration.
   // Keep relationship requests usable while the avatar column is being rolled out.
-  if(!/avatar_features|avatar_background_id|avatar_url|column.*does not exist|schema cache/i.test(withAvatar.error.message||''))throw new Error(withAvatar.error.message);
+  if(!/avatar_features|avatar_background_id|avatar_url|avatar_mode|column.*does not exist|schema cache/i.test(withAvatar.error.message||''))throw new Error(withAvatar.error.message);
   const fallback=await db().from('public_profiles')
     .select('id,username,display_name,bio,web_link,location,country,gender,job,age_class,is_private,verified_tier,joined_at,created_at,liked_posts_public,bookmarks_public,comments_public')
     .in('id',uniqueIds);
@@ -384,6 +384,21 @@ export async function removeFriend(otherId: string) {
   const { error } = await db().rpc('remove_friendship', { p_other_id: otherId });
   if (error) throw new Error(error.message);
 }
+export async function getProfileFollowLists(profileId: string) {
+  const client = db();
+  const [followersResult, followingResult] = await Promise.all([
+    client.from('follows').select('follower_id,created_at', { count: 'exact' }).eq('target_id', profileId).eq('state', 'accepted').order('created_at', { ascending: false }).limit(500),
+    client.from('follows').select('target_id,created_at', { count: 'exact' }).eq('follower_id', profileId).eq('state', 'accepted').order('created_at', { ascending: false }).limit(500),
+  ]);
+  if (followersResult.error) throw new Error(followersResult.error.message);
+  if (followingResult.error) throw new Error(followingResult.error.message);
+  const followerIds=(followersResult.data||[]).map((row:any)=>String(row.follower_id));
+  const followingIds=(followingResult.data||[]).map((row:any)=>String(row.target_id));
+  const profiles=await getPublicProfiles([...new Set([...followerIds,...followingIds])]);
+  const byId=new Map(profiles.map((profile:any)=>[String(profile.id),profile]));
+  return {followers:followerIds.map((id:string)=>byId.get(id)).filter(Boolean),following:followingIds.map((id:string)=>byId.get(id)).filter(Boolean),followerCount:followersResult.count??followerIds.length,followingCount:followingResult.count??followingIds.length};
+}
+
 export async function getRelationshipState(otherId: string) {
   const client = db(), userId = me();
   const [userA, userB] = [userId, otherId].sort();
