@@ -1457,3 +1457,43 @@ body{background:#000;color:#fff}
 .chat-media-save-setting{display:flex;align-items:center;gap:9px;padding:10px 12px;font-size:12px;color:var(--muted,#8b929f)}
 .chat-message-media-item{margin-top:8px;max-width:100%}.chat-message-media-item:first-child{margin-top:0}.chat-message-media-item .secondary{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px}
 .local-outbox-bubble{opacity:.82;border:1px dashed var(--border,#555);}.local-outbox-bubble small{display:block;margin-top:7px;color:var(--muted,#8b929f);font-size:10px}.local-outbox-file{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--muted,#8b929f)}
+
+/* Profile avatar modes: one square source rendered consistently at every placement. */
+.profile-avatar-image{display:block;width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:inherit}
+.profile-avatar-wordmark{display:grid;place-items:center;width:100%;height:100%;aspect-ratio:1;border-radius:inherit;background:linear-gradient(145deg,var(--surface2),var(--surface));color:var(--text);font-weight:800;font-size:1.08em;letter-spacing:-.08em;font-family:inherit}
+.avatar-style-section{display:grid;gap:12px}.avatar-style-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.avatar-style-options>button{min-width:0;display:grid;justify-items:center;gap:6px;padding:12px 6px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text)}.avatar-style-options>button.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.avatar-style-options>button:disabled{opacity:.65}.avatar-style-preview{display:block;width:54px;height:54px;overflow:hidden;border-radius:50%;background:var(--surface2)}.avatar-style-options strong{font-size:11px}.avatar-style-options small{font-size:9px;color:var(--muted);text-align:center;line-height:1.35}
+@media(max-width:380px){.avatar-style-options{gap:5px}.avatar-style-options>button{padding:9px 3px}.avatar-style-preview{width:46px;height:46px}}
+
+
+/* Profile identity: every image stays clipped to the circular avatar boundary. */
+.avatar,.avatar-style-preview,.story-ring-compact>span,.post-head>.avatar,.request-profile-row .avatar{overflow:hidden;border-radius:50%;}
+.profile-avatar-image{display:block;width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:1;object-fit:cover;object-position:center;border-radius:50%;clip-path:circle(50%);}
+.profile-avatar-wordmark{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-weight:800;line-height:1;overflow:hidden;}
+.avatar-photo-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 2px 0;}
+.avatar-delete-photo{display:inline-flex;align-items:center;gap:6px;color:#ff9298!important;border:1px solid rgba(255,120,130,.22);border-radius:999px;padding:8px 11px;background:rgba(255,100,115,.07);}
+.avatar-delete-photo:disabled{opacity:.55}
+
+/* Poll composer: focused, structured creation surface on mobile and desktop. */
+.poll-composer{width:min(100%,480px)!important;max-height:min(88dvh,760px);overflow-y:auto;display:grid;gap:13px;padding:18px!important;border-radius:24px!important;}
+.poll-composer .sheet-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px;padding-bottom:12px;}
+.poll-composer .sheet-head h3{margin:0;font:800 19px Manrope,sans-serif;letter-spacing:-.45px;}
+.poll-composer>input,.poll-composer .poll-option-input input,.poll-composer select{width:100%;min-width:0;min-height:46px;padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);color:var(--text);outline:none;font-size:13px;}
+.poll-composer>input{font-weight:650;}
+.poll-composer input:focus,.poll-composer select:focus{border-color:var(--text);box-shadow:0 0 0 3px color-mix(in srgb,var(--text) 10%,transparent);}
+.poll-composer .poll-option-input{display:flex;align-items:center;gap:8px;}
+.poll-composer .poll-option-input input{flex:1;}
+.poll-composer .poll-option-input .quiet{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;padding:0;}
+.poll-composer>.quiet{justify-self:start;padding:7px 2px;font-weight:700;}
+.poll-composer>label:not(.standalone-setting){display:grid;gap:7px;color:var(--muted);font-size:11px;font-weight:650;}
+.poll-composer .standalone-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);font-size:12px;}
+.poll-composer .standalone-setting input{width:18px;height:18px;accent-color:var(--text);}
+.poll-composer>.primary{min-height:46px;border-radius:14px;font-size:13px;}
+.community-poll-create{display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface2);box-shadow:0 12px 30px rgba(0,0,0,.12);}
+.community-poll-create h4{margin:0;font:800 15px Manrope,sans-serif;letter-spacing:-.25px;}
+.community-poll-create input,.community-poll-create textarea,.community-poll-create select{width:100%;min-width:0;padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);outline:none;font-size:12px;}
+.community-poll-create textarea{min-height:112px;resize:vertical;line-height:1.55;}
+.community-poll-create label{display:grid;gap:7px;color:var(--muted);font-size:10px;font-weight:700;}
+.community-poll-create input:focus,.community-poll-create textarea:focus,.community-poll-create select:focus{border-color:var(--text);box-shadow:0 0 0 3px color-mix(in srgb,var(--text) 9%,transparent);}
+.community-poll-create .primary{min-height:43px;border-radius:13px;}
+.community-chat-poll-create{margin:12px 0 16px;background:var(--surface);}
+@media(max-width:520px){.poll-composer{width:100%!important;max-height:88dvh;padding:16px!important;border-radius:23px 23px 0 0!important;}.avatar-photo-actions{align-items:flex-start;flex-direction:column;}}
