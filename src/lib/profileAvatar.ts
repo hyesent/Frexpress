@@ -24,8 +24,9 @@ export async function createProfileAvatarWebp(file:File):Promise<Blob>{
  if(typeof ImageBitmap!=='undefined'&&image instanceof ImageBitmap)image.close();
  let blob:Blob|null=null;
  for(const quality of WEBP_QUALITIES){
-  blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Could not convert the image to WebP.')),'image/webp',quality));
-  if(blob.size<=25*1024)break;
+  const converted=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Could not convert the image to WebP.')),'image/webp',quality));
+  blob=converted;
+  if(converted.size<=25*1024)break;
  }
  if(!blob||blob.type!=='image/webp')throw new Error('This browser cannot encode WebP images.');
  if(blob.size>25*1024)throw new Error('This image is still larger than 25 KB after resizing. Try a less detailed or less noisy picture.');
