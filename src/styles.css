@@ -1674,3 +1674,18 @@ body{background:#000;color:#fff}
 .executive-settings-sheet .sheet-head h2{margin:4px 0 0}
 .executive-settings-sheet article{min-width:0}
 .channel-verified-tag{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+
+/* Feed navigation is one continuous sticky surface: posts never slide between its rows. */
+.app .feed-sticky-stack{position:sticky;top:66px;z-index:46;margin:0 -16px 12px;padding:0 14px;background:color-mix(in srgb,var(--bg) 96%,transparent);backdrop-filter:blur(24px) saturate(125%);-webkit-backdrop-filter:blur(24px) saturate(125%);transition:top .22s cubic-bezier(.2,.75,.25,1)}
+.app.chrome-hidden .feed-sticky-stack{top:0}
+.app .feed-sticky-stack .feed-tabs,.app .feed-sticky-stack .section-tabs{position:relative;top:auto;z-index:auto;margin:0;padding-left:0;padding-right:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.app .feed-sticky-stack .feed-tabs{border:0;gap:5px;min-height:45px}
+.app .feed-sticky-stack .feed-tabs:after{content:'';height:1px;width:30px;position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:color-mix(in srgb,var(--text) 22%,transparent);border-radius:2px}
+.app .feed-sticky-stack .feed-tabs button{padding:11px 12px}
+.app .feed-sticky-stack .section-tabs{border:0;padding-top:8px;padding-bottom:9px;margin:0;gap:7px}
+.app .feed-sticky-stack .section-tabs button{padding:7px 11px}
+.app .bottom-nav{height:calc(64px + env(safe-area-inset-bottom))!important;grid-template-rows:1fr!important;padding:3px max(7px,calc((100vw - 720px)/2)) max(3px,env(safe-area-inset-bottom))!important}
+.app .bottom-nav .nav-item{min-height:40px;gap:3px}
+.app .bottom-nav .nav-item svg{width:23px;height:23px}
+.app .bottom-nav .network-status{display:none!important}
+@media(max-width:380px){.app .bottom-nav{height:calc(62px + env(safe-area-inset-bottom))!important}.app .bottom-nav .nav-item svg{width:22px;height:22px}}
