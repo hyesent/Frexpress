@@ -229,6 +229,16 @@ export async function setPostCommentSettings(postId: string, enabled: boolean, a
     }
   }
 }
+export async function getPostCommentSettings(postId:string){
+  const client=db();
+  const [{data:settings,error:settingsError},{data:allowed,error:allowedError}]=await Promise.all([
+    client.from('post_comment_settings').select('comments_enabled,allowlist_enabled').eq('post_id',postId).maybeSingle(),
+    client.from('comment_allowlist').select('user_id').eq('post_id',postId),
+  ]);
+  if(settingsError)throw new Error(settingsError.message);if(allowedError)throw new Error(allowedError.message);
+  const profiles=await getPublicProfiles((allowed||[]).map((x:any)=>x.user_id));
+  return {comments_enabled:settings?.comments_enabled??true,allowlist_enabled:settings?.allowlist_enabled??false,allowed_users:profiles};
+}
 export async function updatePost(postId: string, body: string) {
   const { data, error } = await db().rpc('update_post_with_history', { p_post_id: postId, p_body: body.trim() });
   if (error) throw new Error(error.message);
@@ -487,7 +497,26 @@ export async function getProfileActivity(profile: any, active: string, own: bool
   const { data, error } = await client.from('comments').select('*,posts(*)')
     .eq('author_id', profile.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(50);
   if (error) throw new Error(error.message);
-  return data || [];
+  const authored=data||[];
+  const postIds=[...new Set(authored.map((row:any)=>row.post_id).filter(Boolean))];
+  if(!postIds.length)return [];
+  const {data:threadRows,error:threadError}=await client.from('comments').select('*').in('post_id',postIds).is('deleted_at',null).order('created_at',{ascending:true});
+  if(threadError)throw new Error(threadError.message);
+  const all=threadRows||[];
+  const profiles=await getPublicProfiles([...new Set(all.map((row:any)=>row.author_id).filter(Boolean))]);
+  const profileMap=new Map(profiles.map((person:any)=>[person.id,person]));
+  const byPost=new Map<string,any[]>();
+  for(const row of all){const list=byPost.get(row.post_id)||[];list.push({...row,author:profileMap.get(row.author_id)||null,children:[]});byPost.set(row.post_id,list)}
+  const result=authored.map((target:any)=>{
+    const list=byPost.get(target.post_id)||[];const map=new Map(list.map((node:any)=>[node.id,node]));
+    const roots:any[]=[];for(const node of list){const parent=node.parent_comment_id?map.get(node.parent_comment_id):null;if(parent)parent.children.push(node);else roots.push(node)}
+    const targetNode=map.get(target.id);if(!targetNode)return {...target,comment_path:null};
+    const keep=(node:any):any|null=>{if(node.id===target.id)return {...node,is_target:true};const childPaths=(node.children||[]).map(keep).filter(Boolean);return childPaths.length?{...node,children:childPaths}:null};
+    const pathRoots=roots.map(keep).filter(Boolean);
+    const post=Array.isArray(target.posts)?target.posts[0]:(target.posts||null);
+    return {...target,author:profileMap.get(target.author_id)||null,posts:post,comment_path:pathRoots[0]||{...targetNode,is_target:true,children:[]}};
+  });
+  return result;
 }
 export async function recordProfileVisit(profileId: string) {
   const { error } = await db().rpc('record_profile_visit', { p_profile_id: profileId });
@@ -611,7 +640,7 @@ export async function appointCommunityGroupAdmin(communityId:string,groupId:stri
     const {data,error}=await db().from('public_profiles').select('id').eq('username',resolvedUserId.replace(/^@/, '')).maybeSingle();
     if(error)throw new Error(error.message); if(!data?.id)throw new Error('Administrator username was not found'); resolvedUserId=data.id;
   }
-  const { data, error } = await db().rpc('appoint_community_group_admin', { p_community_id:communityId, p_group_id:groupId, p_user_id:resolvedUserId, p_position_tag:positionTag });
+  const { data, error } = await db().rpc('appoint_community_group_admin', { p_community_id:communityId, p_group_id:groupId, p_user_id:resolvedUserId, p_position_tag:positionTag, p_level:1 });
   if (error) throw new Error(error.message);
   return data;
 }
@@ -623,8 +652,10 @@ export async function isCommunityLevelAdmin(communityId:string) {
   const { data, error } = await db().from('communities').select('id').eq('id',communityId).eq('created_by',me()).maybeSingle();
   if (error) throw new Error(error.message);
   if(data) return true;
-  const {data:admins,error:adminError}=await db().from('community_admins').select('id').eq('community_id',communityId).is('group_id',null).eq('user_id',me()).maybeSingle();
-  if(adminError)throw new Error(adminError.message); return Boolean(admins);
+  const {data:member,error:memberError}=await db().from('community_members').select('role').eq('community_id',communityId).eq('user_id',me()).maybeSingle();
+  if(memberError)throw new Error(memberError.message);if(member?.role==='admin')return true;
+  const {data:admins,error:adminError}=await db().from('community_admins').select('id,admin_type').eq('community_id',communityId).is('group_id',null).eq('user_id',me()).maybeSingle();
+  if(adminError)throw new Error(adminError.message); return admins?.admin_type==='full';
 }
 export async function getCommunityMembership(communityId:string) {
   const { data, error } = await db().from('community_members').select('role,joined_at').eq('community_id',communityId).eq('user_id',me()).maybeSingle();
@@ -669,6 +700,23 @@ export async function pinCommunityAnnouncement(id:string,pinned:boolean) {
   const {data,error}=await db().rpc('pin_community_announcement',{p_announcement_id:id,p_pinned:pinned});
   if(error)throw new Error(error.message);return data;
 }
+export async function getCommunityAdminDirectory(communityId:string) {
+  const {data,error}=await db().from('community_admins').select('id,community_id,group_id,user_id,admin_type,level,position_tag,appointed_by,created_at').eq('community_id',communityId).order('created_at',{ascending:true});
+  if(error)throw new Error(error.message);
+  const rows=data||[];
+  const [profiles,groups]=await Promise.all([getPublicProfiles([...new Set(rows.map((x:any)=>x.user_id))]),db().from('community_groups').select('id,name').eq('community_id',communityId)]);
+  if(groups.error)throw new Error(groups.error.message);
+  const people=new Map(profiles.map((x:any)=>[x.id,x]));const groupMap=new Map((groups.data||[]).map((x:any)=>[x.id,x]));
+  return rows.map((x:any)=>({...x,profile:people.get(x.user_id)||null,group:x.group_id?groupMap.get(x.group_id)||null:null}));
+}
+export async function removeCommunityGroupAdmin(adminId:string){const {data,error}=await db().rpc('remove_community_group_admin',{p_admin_id:adminId});if(error)throw new Error(error.message);return data;}
+export async function getCommunitySettings(communityId:string){const {data,error}=await db().from('communities').select('id,member_cap').eq('id',communityId).single();if(error)throw new Error(error.message);return data;}
+export async function setCommunityMemberCap(communityId:string,cap:number){const {data,error}=await db().rpc('set_community_member_cap',{p_community_id:communityId,p_member_cap:Math.max(0,Math.floor(cap))});if(error)throw new Error(error.message);return data;}
+export async function setCommunityGroupMemberCap(groupId:string,cap:number){const {data,error}=await db().rpc('set_community_group_member_cap',{p_group_id:groupId,p_member_cap:Math.max(0,Math.floor(cap))});if(error)throw new Error(error.message);return data;}
+export async function updateCommunityGroup(groupId:string,name:string,bio:string){const {data,error}=await db().from('community_groups').update({name,bio}).eq('id',groupId).select('*').single();if(error)throw new Error(error.message);return data;}
+export async function deleteCommunityGroup(groupId:string){const {error}=await db().from('community_groups').delete().eq('id',groupId);if(error)throw new Error(error.message);}
+export async function closeCommunityPoll(pollId:string){const {data,error}=await db().rpc('close_community_poll',{p_poll_id:pollId});if(error)throw new Error(error.message);return data;}
+
 export async function createCommunityGroup(communityId: string, name: string,bio:string,parentGroupId: string|null) {
   const { data, error } = await db().rpc('create_community_group',{p_community_id:communityId,p_name:name.trim(),p_bio:bio.trim(),p_parent_group_id:parentGroupId});
   if (error) throw new Error(error.message); return data;
